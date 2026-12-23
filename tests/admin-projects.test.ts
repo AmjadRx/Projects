@@ -175,13 +175,14 @@ describe('new projects', () => {
     expect(keys.indexOf('statusLabel')).toBe(keys.indexOf('status') + 1);
   });
 
-  it('add to the store at the end, renumbered, and hidden', () => {
+  it('add to the store at the end, numbered after the last one, and hidden', () => {
     const store = seedStore();
     const before = store.getState().doc as Doc;
     const key = store.addProject(newProject(before.projects.map((e) => e.data.slug), before.projects.length + 1));
     const after = store.getState().doc as Doc;
     const added = after.projects.find((e) => e.key === key);
-    expect(added?.data.order).toBe(after.projects.length);
+    expect(after.projects.at(-1)).toBe(added);
+    expect(added?.data.order).toBe(before.projects.at(-1)!.data.order + 1);
     expect(added?.loadedFile).toBeNull();
     expect(after.site).toBe(before.site);
   });
@@ -729,7 +730,7 @@ describe('references to a project', () => {
     expect(store.getState().doc).toBe(doc);
   });
 
-  it('remove every reference when a project is deleted, in one edit, and renumber the rest', () => {
+  it('remove every reference when a project is deleted, in one edit, and leave the numbers of the rest', () => {
     const store = seedStore();
     const doc = store.getState().doc as Doc;
     const site: Site = {
@@ -748,7 +749,7 @@ describe('references to a project', () => {
     expect(after.site.nav).toEqual(doc.site.nav);
     expect(after.site.about.paragraphs[0]).toBe('Read the build.');
     expect(after.site.now.find((item) => item.label.startsWith('Raven'))?.href).toBeUndefined();
-    expect(after.projects.map((e) => e.data.order)).toEqual(after.projects.map((_, i) => i + 1));
+    expect(after.projects.map((e) => e.data.order)).toEqual(withNav.projects.filter((e) => e.key !== raven.key).map((e) => e.data.order));
     const parsedSite = JSON.parse(textOf(after.site)) as Site;
     expect(parsedSite.stats.every((s) => s.proof !== '/projects/raven')).toBe(true);
     expect(store.changes().deletes).toEqual([projectFileOf('raven')]);
@@ -978,11 +979,12 @@ describe('"Revert this file to published" for a project that is not published', 
     const content = twoProjects();
     content.site = { ...content.site, data: seedContent().site.data };
     const { store, container, press } = await revert(content);
+    const before = store.getState().doc!.projects;
     expect(container.textContent).toContain('is not on the published site yet');
     press('Revert');
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(store.getState().doc!.projects.map((e) => e.data.slug)).not.toContain('raven-2');
-    expect(store.getState().doc!.projects.map((e) => e.data.order)).toEqual(store.getState().doc!.projects.map((_, i) => i + 1));
+    expect(store.getState().doc!.projects).toEqual(before.filter((e) => e.data.slug !== 'raven-2'));
     expect(store.getState().past).toHaveLength(1);
   });
 });
