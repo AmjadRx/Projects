@@ -369,6 +369,16 @@
     "src": "/media/lab-mech-160l/mech-160l-02-vibration-of-a-cantilever-beam.pdf",
     "file": "c3684cf6b727c5bf03f3cee34a1c38e3"
   },
+  "ev-0134": {
+    "place": "content/projects/lab-mech-160l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "d3c225074cf3f485",
+      "credit": "21db4a14f5435ff4"
+    },
+    "src": "/media/lab-mech-160l/mech-160l-03-co2-sensing.pdf",
+    "file": "0e9b7144480943f8b467dd1a80fb467e"
+  },
   "ev-0201": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
     "words": {

@@ -54,6 +54,16 @@
       },
       "title": "Vibration of a cantilever beam",
       "credit": "team-coursework"
+    },
+    {
+      "id": "ev-0134",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-160l/mech-160l-03-co2-sensing.pdf"
+      },
+      "title": "CO2 sensing",
+      "credit": "team-coursework"
     }
   ]
 }
