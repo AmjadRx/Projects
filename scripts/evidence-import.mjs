@@ -122,6 +122,8 @@ const Item = z.strictObject({
   credit: z.enum(EVIDENCE_CREDITS).optional(),
   download: z.boolean().optional(),
   siteOnly: z.boolean().optional(),
+  /** What the owner wrote down for himself, such as why an item is on hold. It decides nothing, and no report prints it. */
+  note: z.string().optional(),
   release: z.literal('yes'),
 });
 

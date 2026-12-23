@@ -116,9 +116,10 @@ Every list holds items of one shape:
 ## Evidence and photos
 
 - **`npm run evidence:import -- <folder>`** brings a folder of cleared files and its `manifest.json` into
-  the site. It takes only items released there, converts pictures to WebP, strips the metadata of
-  pictures, PDFs, and Office files, writes the file under `public/media/<slug>/`, and puts the
-  reference where the item says: a cover, a gallery, the hero, a page's evidence, or an honors entry.
+  the site. It takes only items whose `release` there is "yes" (one on "hold" waits, and its `note` is
+  for the owner alone), converts pictures to WebP, strips the metadata of pictures, PDFs, and Office
+  files, writes the file under `public/media/<slug>/`, and puts the reference where the item says: a
+  cover, a gallery, the hero, a page's evidence, or an honors entry.
   A file over 4 MB is listed for an upload in the admin instead. It reads nothing outside the folder
   it is given and never uses the network.
   - **What it checks.** The content rules run over an item's words. Over the words inside a document run

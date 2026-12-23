@@ -188,6 +188,22 @@ describe('what is released', () => {
     expect(tree(setup.root)).toEqual(before);
   });
 
+  it('takes an item that was on hold once it is released, and leaves the note on it out', async () => {
+    const note = 'hold: the owner decides about page 3';
+    const setup = new Setup().add('a.txt', 'Words', { ...document, kind: 'file', release: 'hold', note }).add('b.png', await drawing());
+    const held = await setup.run();
+    expect(reasons(held)).toEqual({ 'ev-0001': 'It is not released.' });
+    setup.items[0].release = 'yes';
+    const released = await setup.run();
+    expect(ids(released.imported)).toEqual(['ev-0001']);
+    expect(ids(released.unchanged)).toEqual(['ev-0002']);
+    const written = Object.values(tree(setup.root)).map((bytes) => Buffer.from(bytes, 'base64').toString());
+    for (const text of [...written, formatReport(held), formatReport(released)]) expect(text).not.toContain('the owner decides');
+    // The note may stay, change, or go: it is not one of the item's words.
+    delete setup.items[0].note;
+    expect(ids((await setup.run()).unchanged)).toEqual(['ev-0001', 'ev-0002']);
+  });
+
   it('imports an item for the site only when it is told that the repository is private', async () => {
     const setup = new Setup().add('a.png', await drawing(), { siteOnly: true }).add('b.png', await drawing(), { siteOnly: false });
     const open = await setup.run();

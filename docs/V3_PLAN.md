@@ -58,7 +58,7 @@ Phase 0 of the v3 build (`ARCHITECTURE.md` section 14). Written on 2026-11-16 on
 | file | sha256, first 12 |
 |---|---|
 | `ARCHITECTURE_R4.md` | `362634321455` |
-| `evidence/manifest.json` (batches 1 to 3, 56 items) | `6ad7d9a35045` |
+| `evidence/manifest.json` (batches 1 to 3, 56 items: 50 released, 6 on hold) | `819c955f7c1e` |
 | `updates/2026-12-22/UPDATE_R4.md` | `909ab45b6898` |
 | `updates/2026-12-22/content-patch.json` | `75d1f6f2cdf7` |
 | `updates/2026-12-22/sierrathon-electronic-dice.json` | `bbce19aa22e7` |
@@ -74,7 +74,7 @@ Phase 0 of the v3 build (`ARCHITECTURE.md` section 14). Written on 2026-11-16 on
 | `updates/2026-12-23-labs/pages/lab-mech-160l.json` | `e66f7e84a04f` |
 | `updates/2026-12-23-labs/pages/lab-mech-45l.json` | `5fdda2100cff` |
 
-The manifest stays the same when a file it names is replaced, as several were on 2026-12-22 and 2026-12-23. `content/evidence-imports.json` holds a digest of each file as the site stores it, after it was converted. To see whether a file of the handoff has changed, run the importer again: it reports the item as updated.
+The manifest stays the same when a file it names is replaced, as several were on 2026-12-22 and 2026-12-23; its pin changed on 2026-12-23, when six items were put on hold. `content/evidence-imports.json` holds a digest of each file as the site stores it, after it was converted. To see whether a file of the handoff has changed, run the importer again: it reports the item as updated.
 
 **Repository at `0b35c7a`.** Every file under `app/` (the pages, layout, template, not-found page, robots, sitemap, and the five API routes), every file under `components/` and `lib/`, `app/globals.css`, the configuration files (`package.json`, `next.config.mjs`, `tailwind.config.ts`, `postcss.config.mjs`, `tsconfig.json`, `vercel.json`, `netlify.toml`, `.gitignore`, `.eslintrc.json`, `.prettierrc`), `README.md`, `LICENSE`, the resolved versions in `package-lock.json`, the git history, and the remote branches.
 
