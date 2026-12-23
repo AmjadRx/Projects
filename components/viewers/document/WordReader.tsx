@@ -130,12 +130,12 @@ interface MatchPage {
   page: number;
 }
 
-export default function WordReader({ media, label, caption }: { media: ResolvedMedia; label: string; caption?: string }) {
+export default function WordReader({ media, label, caption, atOnce = false }: { media: ResolvedMedia; label: string; caption?: string; atOnce?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const { active, requiresTap, activate } = useViewerActivation(hostRef, 'view-or-tap');
+  const { active, requiresTap, activate } = useViewerActivation(hostRef, atOnce ? 'now' : 'view-or-tap');
   const [tapped, setTapped] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameLoaded, setFrameLoaded] = useState(false);

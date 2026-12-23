@@ -1,0 +1,40 @@
+/*
+ * The Evidence section of a page and the control that opens an honors entry's certificate
+ * (ARCHITECTURE_R4.md 4.4). The viewers draw themselves (app/sheet.css); this is what stands around
+ * them. Breakpoints are container queries on the frame, as everywhere.
+ */
+
+.ev { display: grid; gap: var(--space-6); min-width: 0; }
+.ev .pj-h2, .ev .pj-h3 { margin: 0; }
+.ev-group { display: grid; gap: var(--space-4); min-width: 0; }
+.ev-list { margin: 0; padding: 0; list-style: none; }
+.ev-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) var(--space-5); align-content: start; min-width: 0; }
+
+/* Documents, files, repositories, and links: rows in one panel, the links at the end of the row. */
+.ev-list--rows { padding: var(--space-1) var(--space-5); }
+.ev-list--rows > li { padding: var(--space-4) 0; }
+.ev-list--rows > li + li { border-top: 1px solid var(--rule); }
+@container frame (max-width: 767px) { .ev-list--rows { padding: var(--space-1) var(--space-4); } }
+@container frame (min-width: 768px) {
+  .ev-list--rows > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ev-item__reader, .ev-list--rows .ar-repo { grid-column: 1 / -1; }
+}
+
+/* Pictures, models, and videos: each in its viewer, pictures two across from 768 px. */
+.ev-list--media { display: grid; gap: var(--space-6) var(--gutter-desktop); }
+@container frame (min-width: 768px) {
+  [aria-labelledby="evidence-image"] > .ev-list--media { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Two pictures side by side start at one height, however long their titles are. */
+  [aria-labelledby="evidence-image"] .ev-item { grid-row: span 2; grid-template-rows: subgrid; }
+}
+
+.ev-item__head { display: grid; gap: var(--space-1); min-width: 0; }
+.ev-item__title { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 600; font-variation-settings: "wdth" 112; font-stretch: 112%; color: var(--ink); overflow-wrap: break-word; }
+.ev-item__caption { margin: 0; max-width: var(--measure); font-size: 15px; line-height: 1.6; color: var(--ink-dim); }
+.ev-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.ev-credit { padding: 1px var(--space-2); border: 1px solid var(--ink-mute); border-radius: var(--radius); color: var(--ink); }
+.ev-item__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.ev-item__loading { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.ev-item__viewer { display: grid; gap: var(--space-2); min-width: 0; }
+
+.st-hon__view { justify-self: start; margin: 0; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }

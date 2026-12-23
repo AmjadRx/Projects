@@ -31,9 +31,9 @@ const PdfEngine = dynamic(() => import('./PdfEngine'), { ssr: false, loading: ()
 /** The reader's well (bundle DocumentReader): 4:3, the first page contained in it as the poster. */
 const DOCUMENT_ASPECT = 4 / 3;
 
-export default function PdfReader({ media, label, caption }: { media: ResolvedMedia; label: string; caption?: string }) {
+export default function PdfReader({ media, label, caption, atOnce = false }: { media: ResolvedMedia; label: string; caption?: string; atOnce?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const { active, requiresTap, activate } = useViewerActivation(hostRef, 'view-or-tap');
+  const { active, requiresTap, activate } = useViewerActivation(hostRef, atOnce ? 'now' : 'view-or-tap');
   const visible = useDocumentVisible();
   const [tapped, setTapped] = useState(false);
   const [failed, setFailed] = useState(false);

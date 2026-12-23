@@ -154,6 +154,7 @@
   .st-404__actions,
   .pj-back,
   .pj-pager,
+  .st-hon__view,
   .pj-index__head .pj-sub,
   .hm-head > .ar-link--standalone,
   .hm-about__text > .ar-link--standalone,
@@ -375,6 +376,7 @@
     margin: 0;
   }
   .pj-sheet .pj-progress,
+  .pj-sheet .ev,
   .pj-sheet .pj-blocks > :not([data-block='specTable']):not([data-block='log']) {
     display: none !important;
   }

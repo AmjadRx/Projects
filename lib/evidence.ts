@@ -6,7 +6,7 @@
 import { hasShowableFile } from './blocks';
 import { hasText } from './format';
 import type { LinkResolver } from './links';
-import { isSafeMediaSrc } from './media';
+import { isSafeMediaSrc, type ResolvedMedia } from './media';
 import type { EvidenceItem, Project } from './types';
 
 function isShown(item: EvidenceItem, resolveLink: LinkResolver): boolean {
@@ -18,4 +18,9 @@ function isShown(item: EvidenceItem, resolveLink: LinkResolver): boolean {
 /** The page's evidence as visitors see it, in the content's order. */
 export function shownEvidence(page: Pick<Project, 'evidence'>, resolveLink: LinkResolver): EvidenceItem[] {
   return (page.evidence ?? []).filter((item) => isShown(item, resolveLink));
+}
+
+/** The same media with no download address, for a viewer whose file the content does not offer. */
+export function withoutDownload(media: ResolvedMedia): ResolvedMedia {
+  return { ...media, file: { ...media.file, downloadHref: '' } };
 }

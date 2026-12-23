@@ -102,6 +102,43 @@ export const UI = {
     /** The filters together leave no card. */
     none: 'No project matches both filters.',
   },
+  /** The Evidence section of a page (ARCHITECTURE_R4.md 4.4): its groups, the credit chips, and the links. */
+  evidence: {
+    title: 'Evidence',
+    kinds: {
+      image: 'Pictures',
+      document: 'Documents',
+      model: '3D models',
+      video: 'Videos',
+      file: 'Files',
+      repo: 'Repositories',
+      link: 'Links',
+    },
+    credits: { own: 'Own work', team: 'Team work', issued: 'Issued', coursework: 'Coursework', 'team-coursework': 'Team coursework' },
+    /** Opens a document's reader on the page; the title follows for screen readers. */
+    read: 'Read',
+    /** Opens the file itself; the title and "opens in a new tab" follow for screen readers. */
+    openFile: 'Open file',
+    newTab: 'opens in a new tab',
+    openLink: 'Open link',
+  },
+  /** The public feed as Markdown, /portfolio.md (ARCHITECTURE_R4.md 7). */
+  feed: {
+    generated: (date: string) => `Generated ${date}.`,
+    lists: {
+      projects: 'Projects',
+      labs: 'Coursework and labs',
+      competitions: 'Competitions',
+      experience: 'Experience',
+      honors: 'Honors',
+      skills: 'Skills',
+      education: 'Education',
+    },
+    dates: 'Dates',
+    tags: 'Tags',
+    page: 'Page',
+    evidence: 'Evidence',
+  },
   /** /labs, its entries' pages, and the strip on the home page (ARCHITECTURE_R4.md 4). */
   labs: {
     title: 'Coursework and labs',
@@ -178,6 +215,10 @@ export const UI = {
     noProof: 'No project page',
     education: 'Education',
     honors: 'Honors',
+    /** Opens an honors entry's pictures, by what their own words call them; the honor follows for screen readers. */
+    viewCertificate: (n: number) => (n === 1 ? 'View certificate' : 'View certificates'),
+    viewPicture: (n: number) => (n === 1 ? 'View picture' : 'View pictures'),
+    viewEvidence: 'View evidence',
   },
   contact: {
     emailMe: 'Email me',

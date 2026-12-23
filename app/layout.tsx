@@ -17,6 +17,7 @@ import './styles/home.css';
 import './styles/project.css';
 import './styles/site.css';
 import './styles/labs.css';
+import './styles/evidence.css';
 import './motion-drawing.css';
 import './motion-media.css';
 import './motion-cards.css';

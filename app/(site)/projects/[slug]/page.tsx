@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import BlockRenderer from '@/components/blocks/BlockRenderer';
+import EvidenceSection from '@/components/evidence/EvidenceSection';
 import { CalloutRow, shownCallouts } from '@/components/sheet/callouts';
 import CourseBlock from '@/components/sheet/CourseBlock';
 import CoverStage from '@/components/sheet/CoverStage';
@@ -126,7 +127,7 @@ function PagerLink({ project, place, dir }: { project: Project; place: string; d
  * A project page (ARCHITECTURE.md 5; the canvas's Project board): the back link, the title and
  * subtitle; the cover with its dimension callouts; the title block (under the cover on phones and
  * tablets, the sticky rail from 1024 px); the pitch and highlights; the progress strip when there
- * is one; the blocks in order; and the previous and next project.
+ * is one; the blocks in order; the evidence; and the previous and next project.
  *
  * A lab or coursework page is the same sheet with a compact header (ARCHITECTURE_R4.md 4.2): its title
  * block holds the course, the term, and the tools alone, with no maturity scale; it goes back to
@@ -137,7 +138,7 @@ function PagerLink({ project, place, dir }: { project: Project; place: string; d
  * the label over the highlights. Nothing else changes in the markup.
  *
  * Everything after the cover sits in Suspense boundaries (the title block, the summary, the
- * progress, the blocks, the pager): the server sends the page as before (a boundary adds two HTML
+ * progress, the blocks, the evidence, the pager): the server sends the page as before (a boundary adds two HTML
  * comments), and in the browser React hydrates the head and the cover first, then each part on its
  * own, in short slices between frames, so no one long task holds the page (ARCHITECTURE.md 9: TBT).
  */
@@ -223,6 +224,10 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
           <Suspense>
             <BlockRenderer blocks={project.blocks} ctx={{ resolveLink, level: 2, idPrefix: '', label: project.title }} />
+          </Suspense>
+
+          <Suspense>
+            <EvidenceSection page={project} resolveLink={resolveLink} />
           </Suspense>
         </div>
       </article>

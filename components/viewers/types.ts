@@ -48,6 +48,8 @@ export interface DocumentViewerProps {
   media: ResolvedMedia;
   title?: string;
   docType: 'pdf' | 'docx';
+  /** Load the engine at once: the visitor has just asked for this document. */
+  atOnce?: boolean;
 }
 
 export interface ModelViewerProps {

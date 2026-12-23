@@ -1,14 +1,17 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Headshot from '@/components/about/Headshot';
+import HonorEvidence from '@/components/about/HonorEvidence';
 import BomTable, { hasSkills } from '@/components/sheet/BomTable';
 import Glass from '@/components/sheet/Glass';
+import { withoutDownload } from '@/lib/evidence';
 import { gpaText, hasText, isGpaFact } from '@/lib/format';
 import { resolveMedia } from '@/lib/media-server';
 import { pageMetadata } from '@/lib/meta';
 import { homeMetaImage } from '@/lib/og/meta';
 import { navLabel, siteData } from '@/lib/site';
 import { UI } from '@/lib/strings';
+import type { Honor } from '@/lib/types';
 
 export function generateMetadata(): Metadata {
   const { site } = siteData();
@@ -17,6 +20,21 @@ export function generateMetadata(): Metadata {
 
 /** The headshot's width: four columns of twelve from 1024 px, a 240 px figure below. */
 const HEADSHOT_SIZES = '(min-width: 1024px) 384px, 240px';
+
+/**
+ * The control that opens an honors entry's evidence. It says "certificate" only when the content's
+ * own words for a picture do: an entry may hold a logo or a photo instead.
+ */
+function Certificate({ honor }: { honor: Honor }) {
+  const items = (honor.evidence ?? []).map(resolveMedia).flatMap((media) => (media ? [withoutDownload(media)] : []));
+  if (items.length === 0) return null;
+  const label = items.some((media) => /\bcertificate\b/i.test(`${media.alt} ${media.caption ?? ''}`))
+    ? UI.about.viewCertificate(items.length)
+    : items.every((media) => media.kind === 'image')
+      ? UI.about.viewPicture(items.length)
+      : UI.about.viewEvidence;
+  return <HonorEvidence items={items} label={label} honor={honor.title.trim()} />;
+}
 
 /**
  * Heading, paragraphs, facts, headshot; skills as a bill of materials; education; honors
@@ -139,6 +157,7 @@ export default function AboutPage() {
                   <div className="st-hon__body">
                     <p className="st-hon__title">{honor.title}</p>
                     {hasText(honor.note) ? <p className="st-hon__note">{honor.note}</p> : null}
+                    <Certificate honor={honor} />
                   </div>
                 </li>
               ))}
