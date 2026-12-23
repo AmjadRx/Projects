@@ -116,12 +116,19 @@ Every list holds items of one shape:
 
 - **`npm run evidence:import -- <folder>`** brings a folder of cleared files and its `manifest.json` into
   the site. It takes only items released there, converts pictures to WebP, strips the metadata of
-  pictures, PDFs, and Office files, runs the content check on each item's words, writes the file under
-  `public/media/<slug>/`, and puts the reference where the item says: a cover, a gallery, the hero, a
-  page's evidence, or an honors entry. A file over 4 MB is listed for an upload in the admin instead.
-  The import can be repeated: an item is found by its id or its file and updated in place, and a run
-  with nothing new changes nothing. It reads nothing outside the folder it is given and never uses the
-  network.
+  pictures, PDFs, and Office files, writes the file under `public/media/<slug>/`, and puts the
+  reference where the item says: a cover, a gallery, the hero, a page's evidence, or an honors entry.
+  A file over 4 MB is listed for an upload in the admin instead. It reads nothing outside the folder
+  it is given and never uses the network.
+  - **What it checks.** The content rules and the private terms run over an item's words and over the
+    words inside a document (which may keep its dashes). A PDF must show the same pages after it is
+    cleaned, and one with a bookmark that says what no page shows is skipped. An item that fails is
+    skipped with the reason, and the others go on. It cannot tell whether a name on a page may be
+    public: that is decided before an item is released.
+  - **Running it again.** A run with nothing new changes nothing. `content/evidence-imports.json`,
+    committed with an import, holds the place of each item and digests of its words and its file, so a
+    later run knows its own work from the owner's: a cover chosen in the admin, a picture replaced or
+    taken off, and better words all stay.
 - **`npm run photos:needed`** writes `docs/PHOTOS_NEEDED.md`: every visible page without a cover, and
   every honors and experience entry without a picture, with the kind of picture that would fit. The
   admin shows the same list.

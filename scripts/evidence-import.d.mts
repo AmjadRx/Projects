@@ -1,0 +1,47 @@
+/** Types for scripts/evidence-import.mjs, so the tests can import it under strict TypeScript. */
+
+/** An item that is on the site after the import. `changes` names what changed about one that was there before. */
+export interface PlacedItem {
+  id: string;
+  to: string;
+  place: 'cover' | 'gallery' | 'evidence' | 'honor' | 'hero';
+  isNew: boolean;
+  changes: string[];
+  /** The address of the cover or the hero that made room for it. */
+  instead?: string;
+  /** What the owner changed on the site, and the import left. */
+  left?: string;
+  src?: string;
+  size?: number;
+  removed?: string[];
+  leftOut?: string[];
+  noAlt: boolean;
+}
+
+export interface LeftItem {
+  id: string;
+  reason: string;
+}
+
+export interface ImportReport {
+  items: number;
+  privateRepository: boolean;
+  privateTerms: number;
+  imported: PlacedItem[];
+  updated: PlacedItem[];
+  unchanged: PlacedItem[];
+  /** Items the owner changed on the site, which stay as he has them. */
+  changed: LeftItem[];
+  skipped: LeftItem[];
+  waiting: LeftItem[];
+  unused: string[];
+  noCover: string[];
+}
+
+export declare function importEvidence(options: {
+  evidence: string;
+  root: string;
+  privateRepository?: boolean;
+  env?: Record<string, string | undefined>;
+}): Promise<ImportReport>;
+export declare function formatReport(report: ImportReport): string;
