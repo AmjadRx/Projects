@@ -29,7 +29,8 @@
 /* A filtered address: nothing that the filter moves is seen until it has been read (lib/labFilter.ts). */
 [data-lab-filter] :is(.lb-reg, .lb-tools, .hm-foot) { visibility: hidden; }
 
-.lb-reg { padding: 0; overflow: hidden; }
+/* No row holds the page in place while the filter takes others away, so a reload comes back where it was. */
+.lb-reg { padding: 0; overflow: hidden; overflow-anchor: none; }
 .lb-reg__head { display: none; }
 .lb-group + .lb-group { border-top: 1px solid var(--ink-mute); }
 .lb-group__title {

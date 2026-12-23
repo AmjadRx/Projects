@@ -187,7 +187,7 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           <Suspense>
             <aside className="pj-rail" aria-label={UI.titleBlock.caption}>
               {course ? (
-                <CourseBlock course={course} links={project.links} resolveLink={resolveLink} rail />
+                <CourseBlock course={course} rail />
               ) : (
                 <TitleBlock project={project} sheet={index + 1} sheets={projects.length} rev={rev} resolveLink={resolveLink} rail />
               )}

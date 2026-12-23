@@ -551,13 +551,13 @@ function evidenceFindings(content: ValidContent): Finding[] {
 }
 
 /** A course's term as /labs can put it in order: a season and a year. */
-export const TERM = /^(winter|spring|summer|fall) (\d{4})$/i;
+const TERM = /^(winter|spring|summer|fall) (\d{4})$/i;
 
-/** A term written another way still shows, but the register cannot place it in time. */
+/** A term written another way still shows, but the register may not be able to place it in time. */
 function termFindings(content: ValidContent): Finding[] {
   return content.projectFiles.flatMap(({ file, project }) =>
     project.course && !TERM.test(project.course.term.trim())
-      ? [{ file, path: 'course.term', rule: 'TERM', message: 'Write the term as a season and a year, such as "Fall 2024". /labs lists any other term last.', severity: 'warning' as const }]
+      ? [{ file, path: 'course.term', rule: 'TERM', message: 'Write the term as a season and a year, such as "Fall 2024": /labs orders its entries by it.', severity: 'warning' as const }]
       : [],
   );
 }

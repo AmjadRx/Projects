@@ -1,26 +1,14 @@
 import { hasText } from '@/lib/format';
-import type { LinkResolver } from '@/lib/links';
 import { UI } from '@/lib/strings';
-import type { Course, Project } from '@/lib/types';
-import { LinksCell } from './TitleBlock';
+import type { Course } from '@/lib/types';
 
 /**
  * The title block of a lab or coursework page (ARCHITECTURE_R4.md 4.2): the course, its code and term
- * side by side, the tools, and the page's links when it has any, and nothing else, so the page opens
- * on the work. It is drawn as TitleBlock is and takes that block's cell names, by which the printed
- * sheet lays it out (app/print.css).
+ * side by side, and the tools, and nothing else, so the page opens on the work. It is drawn as
+ * TitleBlock is and takes that block's cell names, by which the printed sheet lays it out
+ * (app/print.css).
  */
-export default function CourseBlock({
-  course,
-  links,
-  resolveLink,
-  rail = false,
-}: {
-  course: Course;
-  links: Project['links'];
-  resolveLink: LinkResolver;
-  rail?: boolean;
-}) {
+export default function CourseBlock({ course, rail = false }: { course: Course; rail?: boolean }) {
   const tools = (course.tools ?? []).filter(hasText);
   return (
     <dl className={rail ? 'ar-tb ar-tb--rail' : 'ar-tb'}>
@@ -42,7 +30,6 @@ export default function CourseBlock({
           <dd>{tools.join(', ')}</dd>
         </div>
       ) : null}
-      <LinksCell links={links} resolveLink={resolveLink} />
     </dl>
   );
 }

@@ -219,15 +219,6 @@ describe("an entry's page", () => {
     });
   });
 
-  it('shows its links in the title block when it has any', async () => {
-    const links = [{ label: 'Code of the lab', url: 'https://example.com/code' }, { label: 'A page that is not there', url: '/projects/no-such-page' }];
-    const html = await (await siteWith([labPage('test-entry', { links })])).entry('test-entry');
-    const block = /<dl[\s\S]*?<\/dl>/.exec(html)![0];
-    expect(block).toContain('href="https://example.com/code"');
-    expect(text(block)).toContain('A page that is not there');
-    expect(block).not.toContain('no-such-page');
-  });
-
   it('leads to its neighbours in the register, not to a project', async () => {
     const site = await siteWith(LABS);
     const pager = (html: string) => /<nav class="hm-wrap pj-pager"[\s\S]*?<\/nav>/.exec(html)![0];
