@@ -8,7 +8,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serializeContent, SITE_FILE, type ContentResponse } from '../lib/admin/contract';
 import { formatPath } from '../lib/lint';
-import type { Site, SocialLink } from '../lib/types';
+import type { Site, SiteLogEntry, SocialLink } from '../lib/types';
 import { createAdminStore, type AdminStore } from '../components/admin/state/store';
 import { replaceItem } from '../components/admin/ui/list';
 import { getIn, setIn } from '../components/admin/ui/paths';
@@ -20,6 +20,7 @@ import {
   iconChoiceOf,
   iconIsAutomatic,
   linkIssue,
+  logProjectChoices,
   moveSkillItem,
   newSocialLink,
   optionalText,
@@ -31,6 +32,7 @@ import {
   storedSiteOf,
   uniqueId,
   withOptionalText,
+  withProject,
   withProof,
   withResumeEnabled,
   withSocialIcon,
@@ -139,6 +141,14 @@ describe('proofs and page links', () => {
     expect(withProof(bare, 'raven')).toEqual({ label: 'Git', proof: 'raven' });
   });
 
+  it("a log entry's project picked as None removes the key; the same project changes nothing", () => {
+    const entry = { date: '2026-12', title: 'T', md: 'M', project: 'raven' };
+    expect(withProject(entry, 'raven')).toBe(entry);
+    expect(serializeContent(withProject(entry, ''))).toBe(serializeContent({ date: '2026-12', title: 'T', md: 'M' }));
+    const bare: SiteLogEntry = { date: '2026-12', title: 'T', md: 'M' };
+    expect(withProject(bare, '')).toBe(bare);
+  });
+
   it('list the site routes and visible projects only', () => {
     const choices = pageChoices(PROJECTS);
     expect(choices.pages.map((c) => c.value)).toEqual(['/', '/about', '/experience', '/projects', '/log', '/contact']);
@@ -147,6 +157,14 @@ describe('proofs and page links', () => {
     expect([...choices.visible]).toEqual(['raven', 'palmsync']);
     expect(projectChoices(PROJECTS)).toEqual([
       { value: 'raven', label: 'Raven' },
+      { value: 'palmsync', label: 'PalmSync' },
+    ]);
+  });
+
+  it('list the hidden projects too for a log entry, which hides with its project', () => {
+    expect(logProjectChoices([...PROJECTS, { slug: '', title: 'New', visible: false }])).toEqual([
+      { value: 'raven', label: 'Raven' },
+      { value: 'secret-thing', label: 'Secret (hidden)' },
       { value: 'palmsync', label: 'PalmSync' },
     ]);
   });
@@ -311,7 +329,7 @@ function field(run: NoOpRun, at: string): void {
 
 /** Each named key of each row of a list, as a row's inputs write them. */
 function rows<T extends object>(run: NoOpRun, listPath: string, keys: readonly string[], extra?: (item: T, rowPath: string) => T) {
-  const list = getIn(siteOf(run.store), listPath) as T[];
+  const list = (getIn(siteOf(run.store), listPath) ?? []) as T[];
   list.forEach((_, i) => {
     const rowPath = `${listPath}[${i}]`;
     for (const key of keys) {
@@ -337,12 +355,16 @@ const TAB_NO_OPS: Record<string, (run: NoOpRun) => void> = {
     for (const at of ['settings.showAvailabilityBadge', 'seo.title', 'seo.description', 'seo.ogImage']) field(run, at);
   },
   personal(run) {
-    for (const key of ['name', 'tagline', 'subTagline', 'location', 'email', 'phone', 'availability', 'gpa', 'gpaLabel', 'graduation', 'school', 'degree', 'photo']) {
+    for (const key of ['name', 'tagline', 'focusLine', 'subTagline', 'location', 'email', 'phone', 'availability', 'gpa', 'gpaLabel', 'graduation', 'school', 'degree', 'photo']) {
       field(run, `personal.${key}`);
     }
     rows<Site['now'][number]>(run, 'now', ['label'], (item, rowPath) => {
       run.visited.add(`${rowPath}.href`);
       return withOptionalText(item, 'href', item.href ?? '', storedHas(run.store, `${rowPath}.href`));
+    });
+    rows<SiteLogEntry>(run, 'log', ['date', 'title', 'md'], (entry, rowPath) => {
+      run.visited.add(`${rowPath}.project`);
+      return withProject(entry, entry.project ?? '');
     });
   },
   socials(run) {

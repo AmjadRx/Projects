@@ -1,0 +1,84 @@
+{
+  "slug": "sierrathon-electronic-dice",
+  "visible": true,
+  "title": "Electronic Dice",
+  "subtitle": "A competition PCB, directed in KiCad 10 in one working day",
+  "role": "Competitor",
+  "timeframe": "Nov 2026",
+  "status": "completed",
+  "statusLabel": "4th place, Sierrathon 2026",
+  "maturity": {
+    "step": 2,
+    "label": "Designed; a competition entry"
+  },
+  "featured": false,
+  "order": 13,
+  "domain": "PCB design",
+  "tags": [
+    "KiCad 10",
+    "PCB design",
+    "Design for manufacture",
+    "USB Type C",
+    "RP2040"
+  ],
+  "cover": {
+    "kind": "image",
+    "src": "/media/sierrathon-electronic-dice/board-3d-angle.webp",
+    "alt": "3D render of the round Electronic Dice circuit board, seen at an angle, with a USB Type C connector, a roll button, and mounting holes",
+    "caption": "Electronic Dice board, 3D render",
+    "focal": {
+      "x": 0.5,
+      "y": 0.8
+    }
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Sierrathon 2026 gave every entrant the same schematic, BOM, and stack-up for an electronic die. I directed the design of the board in KiCad 10 and placed 4th.",
+  "highlights": [
+    "4th place, Sierrathon 2026, a PCB design competition run by Sierra Circuits with San Jose State University",
+    "Directed the design of an Electronic Dice board in KiCad 10: a complete KiCad 10 project with its fabrication output package in one working day",
+    "Reworked the schematic by hand and checked the symbols against the organizers' reference schematic",
+    "Settled two contradictions in the handout: kept the written requirement of 1 oz inner copper, and corrected the LED quantity in the organizers' BOM from 8 to 7"
+  ],
+  "blocks": [
+    {
+      "id": "sd-a",
+      "type": "text",
+      "md": "Sierrathon is a one-day PCB design competition run by Sierra Circuits with San Jose State University. Every entrant starts from the organizers' schematic, BOM, and stack-up for an electronic die: a USB-powered board on an RP2040 that shows a die face on seven LEDs. The score rewards a board that is easy to manufacture and matches the schematic exactly."
+    },
+    {
+      "id": "sd-b",
+      "type": "text",
+      "md": "I directed the design of the board in KiCad 10 and delivered a complete KiCad 10 project with its fabrication output package in one working day. My own hands were on the schematic, which I reworked for a more compact sheet and checked symbol by symbol against the organizers' reference, and on the part sourcing: manufacturer datasheets and 3D CAD for the connector and the switches."
+    },
+    {
+      "id": "sd-c",
+      "type": "text",
+      "md": "The handout contradicted itself in two places. Its written requirement said 1 oz inner copper and its stack-up image showed less; I relayed a judge's answer and kept the written requirement. Its BOM listed one LED more than the schematic; I corrected the LED quantity from 8 to 7."
+    },
+    {
+      "id": "sd-d",
+      "type": "callout",
+      "tone": "status",
+      "md": "The entry is a design: the KiCad project and its fabrication outputs."
+    },
+    {
+      "id": "sd-e",
+      "type": "gallery",
+      "items": [
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/board-3d-top.webp",
+          "alt": "3D render of the top side of the Electronic Dice board, showing the component placement and the silkscreen",
+          "caption": "Top side"
+        },
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/board-3d-bottom.webp",
+          "alt": "3D render of the bottom side of the Electronic Dice board, showing the routed traces",
+          "caption": "Bottom side"
+        }
+      ]
+    }
+  ]
+}

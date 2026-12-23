@@ -27,10 +27,10 @@
 .hm-hero__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 .hm-hero__copy { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
 .hm-hero__rest { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; }
-/* Phones and tablets: the headline, then the visual, then the rest. */
+/* Phones and tablets: the headline with the focus line, then the visual, then the rest. */
 @container frame (max-width: 1023px) {
   .hm-hero__copy { display: contents; }
-  .hm-hero__title { order: 1; }
+  .hm-hero__title, .hm-hero__focus { order: 1; }
   .hm-hero__art { order: 2; }
   .hm-hero__rest { order: 3; margin-top: var(--space-2); }
 }
@@ -52,6 +52,15 @@
 @container frame (max-width: 389px) {
   .hm-hero__title { font-size: clamp(32px, calc(13.9cqi - 5.6px), 44px); }
 }
+/* site: personal.focusLine, 12 px under the headline (the copy's gap is 24 px), at the sub-tagline's
+   sizes. It wraps on phones and keeps to one line from 768 px: beside the visual the size follows
+   the seven columns, never under 16 px, so they always hold the 32.6 em the seed's line takes. */
+.hm-hero__focus {
+  margin: calc(var(--space-3) - var(--space-5)) 0 0; color: var(--ink); text-wrap: balance;
+  font-size: 19px; line-height: 1.4; font-weight: 600; letter-spacing: -0.005em;
+}
+@container frame (max-width: 767px) { .hm-hero__focus { font-size: 17px; } }
+@container frame (min-width: 1024px) { .hm-hero__focus { font-size: clamp(16px, calc(1.72cqi - 1.6px), 19px); } }
 .hm-hero__sub { margin: 0; max-width: 58ch; font-size: 19px; line-height: 1.6; color: var(--ink-dim); }
 @container frame (max-width: 767px) { .hm-hero__sub { font-size: 17px; line-height: 1.65; } }
 .hm-hero__degree { margin: 0; font-size: 15px; line-height: 1.6; font-weight: 500; color: var(--ink-dim); }

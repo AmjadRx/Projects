@@ -32,7 +32,8 @@ engineering drawing sheet, with an admin that edits the content through git.
 
 ## Content
 
-`content/site.json` holds the site-wide settings, the home page, about, experience, and contact;
+`content/site.json` holds the site-wide settings, the home page, about, experience, contact, and
+the build log entries that are on no project's page (each may name the project it belongs to);
 each project is one file with its title block, pitch, highlights, and an ordered list of blocks
 (text, images, galleries, video, audio, documents, 3D models, roadmaps, logs, and more). A project
 with `visible: false`, and any empty field, leaves no trace anywhere: pages, links, metadata,
@@ -41,8 +42,8 @@ structured data, the sitemap, the palette's index, or the share images.
 ## Pages
 
 `/`, `/projects`, `/projects/[slug]`, `/about`, `/experience`, `/log` (every log entry from every
-visible project, newest first), `/contact`, and a "Sheet not found" page. Every public page is
-static. Also:
+visible project and from the site file, newest first; an entry about a hidden project hides with
+it), `/contact`, and a "Sheet not found" page. Every public page is static. Also:
 
 - **The command palette.** Ctrl or Cmd with K, or the search button in the nav, opens a search
   over the pages, the visible projects, and each project's sections. It is keyboard first, keeps

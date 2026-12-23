@@ -248,7 +248,7 @@ export function resolvesToPage(href: string, visibleSlugs: ReadonlySet<string>):
   return match !== null && visibleSlugs.has(match[1]);
 }
 
-function proofFindings(site: Site, visibleSlugs: ReadonlySet<string>, siteFile: string): Finding[] {
+function proofFindings(site: Site, slugs: ReadonlySet<string>, visibleSlugs: ReadonlySet<string>, siteFile: string): Finding[] {
   const out: Finding[] = [];
   site.stats.forEach((stat, i) => {
     if (stat.proof === undefined) return;
@@ -274,6 +274,21 @@ function proofFindings(site: Site, visibleSlugs: ReadonlySet<string>, siteFile: 
           severity: 'error',
         });
       }
+    });
+  });
+  // A log entry goes with its project: hidden with a hidden one (lib/log.ts), which the owner is
+  // told, while a slug that no project has is a mistake that would drop the entry unseen.
+  (site.log ?? []).forEach((entry, i) => {
+    if (entry.project === undefined || visibleSlugs.has(entry.project)) return;
+    const hidden = slugs.has(entry.project);
+    out.push({
+      file: siteFile,
+      path: `log[${i}].project`,
+      rule: 'PROOF',
+      message: hidden
+        ? "This log entry's project is hidden, so the site leaves the entry out."
+        : "A log entry's project must be the slug of a project.",
+      severity: hidden ? 'warning' : 'error',
     });
   });
   return out;
@@ -571,6 +586,7 @@ export function validateContent(
 /** Runs the public rules, the private terms, the proofs, and the link warnings over content. */
 export function lintContent(content: ValidContent, options: CheckOptions): Finding[] {
   const findings: Finding[] = [];
+  const slugs = new Set(content.projects.map((p) => p.slug));
   const visibleSlugs = new Set(content.projects.filter((p) => p.visible).map((p) => p.slug));
 
   const scan = (file: string, strings: { path: string; text: string }[]) => {
@@ -588,7 +604,7 @@ export function lintContent(content: ValidContent, options: CheckOptions): Findi
     scan(file, composedProjectStrings(project));
   }
 
-  findings.push(...proofFindings(content.site, visibleSlugs, content.siteFile));
+  findings.push(...proofFindings(content.site, slugs, visibleSlugs, content.siteFile));
   findings.push(...copyFindings(content));
   const files = [
     { file: content.siteFile, value: content.site as unknown },

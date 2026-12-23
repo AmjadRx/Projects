@@ -33,7 +33,7 @@ import { checkContent } from '../lib/admin/server/content-check';
 import { DEPLOY_MESSAGES, deployBlocksPublish, lookupDeploys } from '../lib/admin/server/deploy';
 import { REPO_MESSAGES } from '../lib/admin/server/repo';
 import { SAVE_MESSAGES } from '../lib/admin/server/save';
-import { adminRequest, expectedFrom, FakeGitHub, installFakeGitHub, saveBodyFrom, stubAdminEnv, type FakeDeployment } from './admin-github-fake';
+import { adminRequest, expectedFrom, FakeGitHub, installFakeGitHub, pushSpareProject, saveBodyFrom, stubAdminEnv, type FakeDeployment } from './admin-github-fake';
 
 type Json = Record<string, any>;
 
@@ -41,8 +41,6 @@ const SITE = 'content/site.json';
 const RAVEN = 'content/projects/raven.json';
 const PALM = 'content/projects/palmsync.json';
 const MOON = 'content/projects/moonlamp.json';
-/** A project no stat or skill proof leads to, so removing it passes the content check. */
-const PLANT = 'content/projects/smart-plant-care.json';
 const MERGE = 'Merge main into draft';
 
 let fake: FakeGitHub;
@@ -273,18 +271,19 @@ describe('the per-file check', () => {
   });
 
   it('refuses to write a file removed on the draft meanwhile, or to create one that now exists', async () => {
+    const spare = pushSpareProject(fake);
     const tab = await load();
     const other = await load();
-    expect((await post(saveBodyFrom(other, [], [PLANT]))).status).toBe(200);
+    expect((await post(saveBodyFrom(other, [], [spare]))).status).toBe(200);
     const fresh = fileOf(other, RAVEN);
     Object.assign(fresh, { slug: 'new-thing', visible: false, featured: false });
     expect((await post(saveBodyFrom(other, [{ path: 'content/projects/new-thing.json', data: fresh }]))).status).toBe(200);
     const head = fake.refs.get('draft');
 
-    const plant = fileOf(tab, PLANT);
-    plant.subtitle = `${plant.subtitle} (edited)`;
-    let answer = await post(saveBodyFrom(tab, [{ path: PLANT, data: plant }]));
-    expect(answer).toMatchObject({ status: 409, body: { code: 'conflict', files: [PLANT] } });
+    const removed = fileOf(tab, spare);
+    removed.subtitle = `${removed.subtitle} (edited)`;
+    let answer = await post(saveBodyFrom(tab, [{ path: spare, data: removed }]));
+    expect(answer).toMatchObject({ status: 409, body: { code: 'conflict', files: [spare] } });
 
     const mine = fileOf(tab, RAVEN);
     Object.assign(mine, { slug: 'new-thing', visible: false, featured: false, title: 'Mine' });

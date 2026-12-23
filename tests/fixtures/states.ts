@@ -11,11 +11,12 @@
  *   title, 72 characters (S.3).
  * - "logphoto": Raven's latest log entry has a photo, a stand-in as on the board, for the entry
  *   photo that fails to load (S.4, S.5).
- * - "nolog": no project has a build log, so /log says so and points to the projects (S.4).
+ * - "nolog": no project has a build log and the site has no entries of its own, so /log says so and
+ *   points to the projects (S.4).
  * - "heromedia": the hero shows the owner's photo (media mode), for the photo that fails to load (S.5).
  * - "longsheet": more than the printed sheet's data column holds (app/print.css 5): Raven's build log
  *   has eight entries and its spec table two more rows, one of them two lines long; Bronco Racing's
- *   second spec table runs well past the column; SCU Pegasus has eleven highlights.
+ *   second spec table runs well past the column; SCU Pegasus has six highlights more than the seed's.
  * - "media": covers the admin allows but the seed lacks (ARCHITECTURE.md 13A): Raven's cover is a
  *   video and MoonLamp's a 3D model, each with a poster and callouts. The files are the development
  *   samples under public/dev/samples (SAMPLE_VIDEO, SAMPLE_MODEL); they move with those samples.
@@ -67,6 +68,13 @@ function writeJson(file: string, data: unknown): void {
   fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
+function editSite(dir: string, edit: (site: Json) => void): void {
+  const file = path.join(dir, 'site.json');
+  const site = readJson(file);
+  edit(site);
+  writeJson(file, site);
+}
+
 function editProject(dir: string, slug: string, edit: (project: Json) => void): void {
   const file = path.join(dir, 'projects', `${slug}.json`);
   const project = readJson(file);
@@ -80,6 +88,13 @@ function editProject(dir: string, slug: string, edit: (project: Json) => void): 
  */
 export function writeStatesContent(from: string, to: string, variant: StatesVariant = 'states'): string {
   fs.cpSync(from, to, { recursive: true });
+
+  // The states with one log entry and with none: the site's own entries would add to them.
+  if (variant === 'states' || variant === 'nolog') {
+    editSite(to, (site) => {
+      delete site.log;
+    });
+  }
 
   if (variant === 'states') {
     editProject(to, 'raven', (raven) => {
@@ -115,10 +130,9 @@ export function writeStatesContent(from: string, to: string, variant: StatesVari
   }
 
   if (variant === 'heromedia') {
-    const file = path.join(to, 'site.json');
-    const site = readJson(file);
-    site.settings.heroMode = 'media';
-    writeJson(file, site);
+    editSite(to, (site) => {
+      site.settings.heroMode = 'media';
+    });
   }
 
   if (variant === 'longsheet') {

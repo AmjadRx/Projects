@@ -102,17 +102,12 @@ const RoadmapBlock = z.strictObject({
     }),
   ),
 });
+/** What every build log entry holds, in a project's `log` block and in the site's own `log`. */
+const logEntryShape = { date: z.string(), title: z.string(), md: z.string() };
 const LogBlock = z.strictObject({
   id: blockId,
   type: z.literal('log'),
-  entries: z.array(
-    z.strictObject({
-      date: z.string(),
-      title: z.string(),
-      md: z.string(),
-      media: z.array(MediaRefSchema).optional(),
-    }),
-  ),
+  entries: z.array(z.strictObject({ ...logEntryShape, media: z.array(MediaRefSchema).optional() })),
 });
 const FileBlock = z.strictObject({
   id: blockId,
@@ -301,6 +296,8 @@ export const SiteSchema = z
     personal: z.strictObject({
       name: z.string(),
       tagline: z.string(),
+      /** One line under the hero's headline. Absent or empty: no line. */
+      focusLine: z.string().optional(),
       subTagline: z.string(),
       location: z.string(),
       email: z.string(),
@@ -329,6 +326,12 @@ export const SiteSchema = z
     ),
     nav: z.array(z.strictObject({ label: z.string(), href: z.string() })),
     now: z.array(z.strictObject({ label: z.string(), href: z.string().optional() })),
+    /**
+     * Build log entries that are on no project's page (an award, a paper), merged into /log with the
+     * projects' own (lib/log.ts). `project` is a project slug: the entry links to that project and
+     * hides with it.
+     */
+    log: z.array(z.strictObject({ ...logEntryShape, project: z.string().optional() })).optional(),
     stats: z.array(
       z.strictObject({
         value: z.string(),

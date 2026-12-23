@@ -25,10 +25,11 @@ vi.mock('@/components/viewers/model/HeroModelLazy', async () => ({
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 
-/** The home page's hero as the server sends it, with the seed's content and these settings. */
-function hero(settings: Partial<Site['settings']>): string {
+/** The home page's hero as the server sends it, with the seed's content, these settings, and these personal fields. */
+function hero(settings: Partial<Site['settings']>, personal: Partial<Site['personal']> = {}): string {
   const site = loadSite();
-  return renderToString(createElement(Hero, { site: { ...site, settings: { ...site.settings, ...settings } }, projects: loadPublicProjects() }));
+  const edited = { ...site, settings: { ...site.settings, ...settings }, personal: { ...site.personal, ...personal } };
+  return renderToString(createElement(Hero, { site: edited, projects: loadPublicProjects() }));
 }
 
 const scripts = (html: string) => html.match(/<script\b/g)?.length ?? 0;
@@ -108,6 +109,19 @@ describe('the hero visual follows settings.heroMode (ARCHITECTURE.md 6)', () => 
     expect(html).toContain('hm-hero__media');
     expect(html).toMatch(/<img\b[^>]*clip-poster\.webp/);
     for (const part of ['hm-hero__art--drawing', 'hd-svg', 'hd-ring', 'hd-th', GO]) expect(html, part.slice(0, 40)).not.toContain(part);
+  });
+
+  it('sets the focus line right under the headline and above the intro text, whatever the mode', () => {
+    for (const heroMode of ['drawing', 'model', 'media'] as const) {
+      const html = hero({ heroMode }, { focusLine: 'One & only focus.', subTagline: 'The longer intro.' });
+      expect(html, heroMode).toContain('</h1><p class="hm-hero__focus">One &amp; only focus.</p><div class="hm-hero__rest"><p class="hm-hero__sub">The longer intro.</p>');
+    }
+  });
+
+  it('leaves no element for a focus line that is absent or blank', () => {
+    for (const focusLine of [undefined, '', '  ']) {
+      expect(hero({ heroMode: 'drawing' }, { focusLine })).toMatch(/<\/h1><div class="hm-hero__rest">/);
+    }
   });
 
   it('keeps the headline markup as it is, whatever the mode', () => {

@@ -14,6 +14,8 @@ export type Stat = Site['stats'][number];
 export type SkillGroup = Site['skills']['groups'][number];
 export type SocialLink = Site['socialLinks'][number];
 export type NavItem = Site['nav'][number];
+/** A build log entry in content/site.json: one that is on no project's page. */
+export type SiteLogEntry = NonNullable<Site['log']>[number];
 
 /** The site file and every project, hidden ones included, ordered by `order`. */
 export interface Content {

@@ -57,13 +57,14 @@ function docOf(store: AdminStore): Doc {
   return doc;
 }
 
-/** Photos with a file in a JSON value, counted without the module under test. */
-function photosWithFiles(value: unknown): number {
-  if (Array.isArray(value)) return value.reduce((n: number, item) => n + photosWithFiles(item), 0);
+/** Photos with a file and no alt text in a JSON value, counted without the module under test. */
+function photosWithoutAlt(value: unknown): number {
+  if (Array.isArray(value)) return value.reduce((n: number, item) => n + photosWithoutAlt(item), 0);
   if (value === null || typeof value !== 'object') return 0;
   const record = value as Record<string, unknown>;
-  const own = record.kind === 'image' && typeof record.src === 'string' && record.src.trim() !== '' ? 1 : 0;
-  return own + Object.values(record).reduce((n: number, item) => n + photosWithFiles(item), 0);
+  const filled = (key: string) => typeof record[key] === 'string' && (record[key] as string).trim() !== '';
+  const own = record.kind === 'image' && filled('src') && !filled('alt') ? 1 : 0;
+  return own + Object.values(record).reduce((n: number, item) => n + photosWithoutAlt(item), 0);
 }
 
 function find(findings: Finding[], rule: string, file: string, at: string): Finding | undefined {
@@ -73,7 +74,7 @@ function find(findings: Finding[], rule: string, file: string, at: string): Find
 const RAVEN = projectFileOf('raven');
 
 describe('warnings over the seed', () => {
-  it('report no errors, a missing alt text for every photo, and the five projects without a cover', () => {
+  it('report no errors, a missing alt text for every photo without one, and the five projects without a cover', () => {
     const store = seedStore();
     const doc = docOf(store);
     const findings = computeWarnings(doc);
@@ -81,8 +82,8 @@ describe('warnings over the seed', () => {
     expect(findings.filter((f) => f.severity === 'error')).toEqual([]);
     expect(new Set(findings.map((f) => f.rule))).toEqual(new Set(['ALT-TEXT', 'COVER']));
 
-    // Every seed photo has an empty alt (CLAUDE.md): one warning per photo with a file.
-    const photos = photosWithFiles(doc.site) + doc.projects.reduce((n, entry) => n + photosWithFiles(entry.data), 0);
+    // The seed's photos have an empty alt (CLAUDE.md), and later ones came with theirs.
+    const photos = photosWithoutAlt(doc.site) + doc.projects.reduce((n, entry) => n + photosWithoutAlt(entry.data), 0);
     expect(photos).toBeGreaterThan(10);
     expect(findings.filter((f) => f.rule === 'ALT-TEXT')).toHaveLength(photos);
     expect(find(findings, 'ALT-TEXT', SITE_FILE, 'personal.photo.alt')).toBeDefined();

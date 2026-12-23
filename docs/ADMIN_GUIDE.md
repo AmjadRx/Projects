@@ -38,7 +38,8 @@ dashboard. Changing `ADMIN_PASSWORD` or `SESSION_SECRET` signs every session out
 
 ## Editing and saving
 
-- The tabs edit the site's settings and pages; the Projects tab edits one file per project.
+- The tabs edit the site's settings and pages; the Projects tab edits one file per project. The home
+  page's Now list and the build log entries that are on no project's page are under Personal.
 - The save bar counts the files with unsaved changes. Save (or Ctrl+S) commits only those files,
   as one commit. Undo and Redo cover the whole editing session.
 - A save that would overwrite a change made elsewhere since the editor loaded (another window, a
@@ -51,9 +52,10 @@ dashboard. Changing `ADMIN_PASSWORD` or `SESSION_SECRET` signs every session out
 Every save runs the same check as `npm run check:content` over the whole site as it will be after
 the save: the schema, the public rules in `content-rules.public.json`, and the private terms. A
 refusal names the rule id and the field, and the admin takes you to the field; a private-term hit
-never shows the term. A proof that points at a hidden or deleted project is refused too. The draft
-is checked again before every Vercel build, so a failing draft can never be published.
-`docs/CONTENT_RULES.md` summarizes the rules.
+never shows the term. A proof that points at a hidden or deleted project is refused too. A build
+log entry whose project is hidden is flagged and left off the site; one whose project does not exist
+is refused. The draft is checked again before every Vercel build, so a failing draft can never be
+published. `docs/CONTENT_RULES.md` summarizes the rules.
 
 The warning list never blocks a save. It flags missing alt text or descriptions, a project without
 a cover, internal links to pages that do not exist, empty highlights, a file name that looks like a

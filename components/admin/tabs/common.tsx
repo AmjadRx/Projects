@@ -5,9 +5,10 @@
  *
  * - `TabFrame`: the FileScope of content/site.json, the tab's one h1, and "Revert this file to
  *   published" (every site tab edits that one file).
- * - `PageLinkField`, `PageProofField`, `ProjectProofField`: a link with a page picker beside it,
- *   and the two proof pickers (a stat's proof is a page, a skill's proof is a project slug). They
- *   list the site's routes and visible projects only: a hidden project's page does not exist.
+ * - `PageLinkField`, `PageProofField`, `ProjectProofField`, `LogProjectField`: a link with a page
+ *   picker beside it, the two proof pickers (a stat's proof is a page, a skill's proof is a project
+ *   slug), and a build log entry's project. They list the site's routes and visible projects only,
+ *   since a hidden project's page does not exist; the last lists the hidden projects too.
  * - `TextRows`: a list of plain strings (paragraphs, bullets), one text box per row.
  * - `SiteMediaField`: the media field bound to a MediaRef in content/site.json.
  * - `useStoredHas`: whether the stored file has a key, for optional text fields (./model.ts).
@@ -25,6 +26,7 @@ import type { EditOptions, ProjectEntry } from '../state/store';
 import { childPath, Field, FieldGrid, ListEditor, PanelHeader, TextArea, UrlField, useSiteBinding } from '../ui';
 import {
   linkIssue,
+  logProjectChoices,
   pageChoices,
   projectChoices,
   SITE_MEDIA_FOLDER,
@@ -221,21 +223,25 @@ export function PageProofField({ path, value, onChange, hint }: ProofFieldProps)
   );
 }
 
-/** A skill's proof: a visible project, or None (ARCHITECTURE.md 4: a project slug; D-21). */
-export function ProjectProofField({ path, value, onChange, hint }: ProofFieldProps) {
+interface ProjectSelectProps extends ProofFieldProps {
+  label: string;
+  /** The projects to pick from (./model.ts). */
+  choicesOf: (projects: readonly ProjectSummary[]) => Choice[];
+  /** What the site does while the value names a hidden project, and while it names none. */
+  issues: { hidden: string; unknown: string };
+}
+
+/** A project slug picked from a list, or None. */
+function ProjectSelect({ path, value, onChange, hint, label, choicesOf, issues }: ProjectSelectProps) {
   const projects = useProjectSummaries();
-  const choices = useMemo(() => projectChoices(projects), [projects]);
+  const choices = useMemo(() => choicesOf(projects), [choicesOf, projects]);
   const id = useFieldId(path);
   const current = value ?? '';
   const listed = choices.some((c) => c.value === current);
-  const issue =
-    current === '' || listed
-      ? null
-      : projects.some((p) => p.slug === current)
-        ? 'This project is hidden, so the skill prints without a link.'
-        : 'No project has this slug, so the skill prints without a link.';
+  const named = projects.find((p) => p.slug === current);
+  const issue = current === '' || named?.visible ? null : named ? issues.hidden : issues.unknown;
   return (
-    <Field path={path} label="Proof" hint={hint} value={current} issue={issue} issueTone="warning">
+    <Field path={path} label={label} hint={hint} value={current} issue={issue} issueTone="warning">
       {(control) => (
         <select {...control} className="adm-input adm-select" value={current} onChange={(e) => onChange(e.target.value, { coalesce: id })}>
           <option value="">None</option>
@@ -244,6 +250,36 @@ export function ProjectProofField({ path, value, onChange, hint }: ProofFieldPro
         </select>
       )}
     </Field>
+  );
+}
+
+/** A skill's proof: a visible project, or None (ARCHITECTURE.md 4: a project slug; D-21). */
+export function ProjectProofField(props: ProofFieldProps) {
+  return (
+    <ProjectSelect
+      {...props}
+      label="Proof"
+      choicesOf={projectChoices}
+      issues={{
+        hidden: 'This project is hidden, so the skill prints without a link.',
+        unknown: 'No project has this slug, so the skill prints without a link.',
+      }}
+    />
+  );
+}
+
+/** The project a build log entry belongs to, hidden ones included, or None (lib/log.ts). */
+export function LogProjectField(props: ProofFieldProps) {
+  return (
+    <ProjectSelect
+      {...props}
+      label="Project"
+      choicesOf={logProjectChoices}
+      issues={{
+        hidden: 'This project is hidden, so the site leaves this entry out.',
+        unknown: 'No project has this slug, so the site leaves this entry out.',
+      }}
+    />
   );
 }
 

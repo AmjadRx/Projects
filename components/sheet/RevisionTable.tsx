@@ -17,7 +17,7 @@ export interface RevisionRow {
   title: string;
   md: string;
   media: ResolvedMedia[];
-  /** On /log: the project the entry belongs to. */
+  /** On /log: the project the entry belongs to, if any. */
   project?: { title: string; href: string };
 }
 

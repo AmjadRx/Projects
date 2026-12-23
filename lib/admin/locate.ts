@@ -43,8 +43,8 @@ export const TABS: readonly { id: TabId; label: string }[] = [
 ];
 
 /**
- * Which tab edits each top-level key of content/site.json. `now` sits with Personal (the home
- * page's "Now" list), `seo` and `schemaVersion` with Settings.
+ * Which tab edits each top-level key of content/site.json. `now` and `log` sit with Personal (the
+ * home page's "Now" list and the build log's own entries), `seo` and `schemaVersion` with Settings.
  */
 export const SITE_KEY_TAB: Readonly<Record<string, TabId>> = {
   schemaVersion: 'settings',
@@ -52,6 +52,7 @@ export const SITE_KEY_TAB: Readonly<Record<string, TabId>> = {
   seo: 'settings',
   personal: 'personal',
   now: 'personal',
+  log: 'personal',
   socialLinks: 'socials',
   nav: 'nav',
   stats: 'stats',

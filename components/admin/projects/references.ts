@@ -5,6 +5,7 @@
  *
  * A reference is one string field that points at the project's page or slug:
  * - skill proofs (`skills.groups[g].items[i].proof`, a slug),
+ * - the project of a build log entry (`log[i].project`, a slug),
  * - stat proofs (`stats[i].proof`, a site path),
  * - navigation and "Now" links (`nav[i].href`, `now[i].href`),
  * - any other link field (`url` or `href`: project links, link rows, social links),
@@ -14,7 +15,9 @@
  * this site's own host, as lib/lint.ts counts them for its internal-link warning.
  *
  * Pure and browser-safe. A rename rewrites each reference to the new slug; a delete removes each
- * one (a proof loses its value, a link item leaves its list, a Markdown link keeps its words).
+ * one (a proof loses its value, a log entry its project, a link item leaves its list, a Markdown
+ * link keeps its words). The log entry of a hidden project leaves with it: it was hidden too
+ * (lib/log.ts), and without its project the site would show it.
  * `applyPatches` writes every change with `setIn`, so untouched files keep their identity.
  */
 import { DEFAULT_SITE_URL, siteHostsOf, sitePathOf, stringValues } from '@/lib/lint';
@@ -25,7 +28,7 @@ import { parsePath, setIn, updateIn, type PathSegment } from '../ui/paths';
 import { removeItem } from '../ui/list';
 import { isLastVisible, LAST_VISIBLE } from './logic';
 
-export type ReferenceKind = 'skill-proof' | 'stat-proof' | 'nav-link' | 'now-link' | 'link' | 'markdown';
+export type ReferenceKind = 'skill-proof' | 'stat-proof' | 'log-project' | 'nav-link' | 'now-link' | 'link' | 'markdown';
 
 export interface SlugReference {
   /** The entry key of the project that holds it, or null for content/site.json. */
@@ -43,6 +46,7 @@ export interface SlugReference {
 export const REFERENCE_KIND_LABELS: Readonly<Record<ReferenceKind, string>> = {
   'skill-proof': 'Skill proof',
   'stat-proof': 'Stat proof',
+  'log-project': 'Build log entry',
   'nav-link': 'Navigation link',
   'now-link': '"Now" link',
   link: 'Link',
@@ -59,6 +63,7 @@ const MARKDOWN_LINK = /\[([^\]\n]*)\]\(\s*<?([^)\s>]+)>?(?:\s+(?:"[^"\n]*"|'[^'\
 const LINK_FIELD = /(?:^|\.)(?:href|url)$/;
 const SKILL_PROOF = /^skills\.groups\[\d+\]\.items\[\d+\]\.proof$/;
 const STAT_PROOF = /^stats\[\d+\]\.proof$/;
+const LOG_PROJECT = /^log\[\d+\]\.project$/;
 const NAV_LINK = /^nav\[\d+\]\.href$/;
 const NOW_LINK = /^now\[\d+\]\.href$/;
 /** A link field whose whole list item is the link: nav items, social links, project links, link rows. */
@@ -110,6 +115,7 @@ export function unlinkMarkdown(text: string, slug: string, hosts: readonly strin
 function kindOf(path: string, text: string, slug: string, isSite: boolean, hosts: readonly string[]): ReferenceKind | null {
   if (isSite && SKILL_PROOF.test(path)) return text.trim() === slug ? 'skill-proof' : null;
   if (isSite && STAT_PROOF.test(path)) return linksToSlug(text, slug, hosts) ? 'stat-proof' : null;
+  if (isSite && LOG_PROJECT.test(path)) return text.trim() === slug ? 'log-project' : null;
   if (LINK_FIELD.test(path)) {
     if (!linksToSlug(text, slug, hosts)) return null;
     if (isSite && NAV_LINK.test(path)) return 'nav-link';
@@ -158,8 +164,8 @@ export type Patch =
 /** What a rename does to each reference: it points at the new slug. */
 export function renamePatches(refs: readonly SlugReference[], from: string, to: string, hosts: readonly string[] = SITE_HOSTS): Patch[] {
   return refs.map((ref) => {
-    const value =
-      ref.kind === 'skill-proof' ? to : ref.kind === 'markdown' ? rewriteMarkdown(ref.text, from, to, hosts) : rewriteHref(ref.text, from, to, hosts);
+    const bySlug = ref.kind === 'skill-proof' || ref.kind === 'log-project';
+    const value = bySlug ? to : ref.kind === 'markdown' ? rewriteMarkdown(ref.text, from, to, hosts) : rewriteHref(ref.text, from, to, hosts);
     return { key: ref.key, path: ref.path, op: 'set', value };
   });
 }
@@ -170,12 +176,20 @@ function parentPath(path: string): string {
   return cut === -1 ? path : path.slice(0, cut);
 }
 
+export interface RemovalOptions {
+  hosts?: readonly string[];
+  /** The project being deleted is hidden. */
+  hidden?: boolean;
+}
+
 /**
  * What deleting the project does to a reference, or null when it is left as is (a link field that
  * is not a list item, such as a repository card's address).
  */
-export function removalPatch(ref: SlugReference, slug: string, hosts: readonly string[] = SITE_HOSTS): Patch | null {
+export function removalPatch(ref: SlugReference, slug: string, { hosts = SITE_HOSTS, hidden = false }: RemovalOptions = {}): Patch | null {
   switch (ref.kind) {
+    case 'log-project':
+      return hidden ? { key: ref.key, path: parentPath(ref.path), op: 'drop' } : { key: ref.key, path: ref.path, op: 'unset' };
     case 'skill-proof':
     case 'stat-proof':
     case 'now-link':
@@ -191,8 +205,8 @@ export function removalPatch(ref: SlugReference, slug: string, hosts: readonly s
   }
 }
 
-export function removalPatches(refs: readonly SlugReference[], slug: string, hosts: readonly string[] = SITE_HOSTS): Patch[] {
-  return refs.map((ref) => removalPatch(ref, slug, hosts)).filter((patch): patch is Patch => patch !== null);
+export function removalPatches(refs: readonly SlugReference[], slug: string, options: RemovalOptions = {}): Patch[] {
+  return refs.map((ref) => removalPatch(ref, slug, options)).filter((patch): patch is Patch => patch !== null);
 }
 
 /** What happens to a reference, in words, for the dialog. */
@@ -201,9 +215,11 @@ export function describePatch(ref: SlugReference, patch: Patch | null): string {
   if (patch.op === 'set') return `Becomes: ${patch.value}`;
   if (patch.op === 'unset') {
     if (ref.kind === 'now-link') return 'The item stays, without its link.';
+    if (ref.kind === 'log-project') return 'The entry stays, without its project.';
     return 'The proof is removed.';
   }
   if (ref.kind === 'nav-link') return 'The item is removed from the navigation.';
+  if (ref.kind === 'log-project') return 'The entry is removed too: it was hidden with the project.';
   return 'The link is removed from its list.';
 }
 
@@ -292,5 +308,6 @@ export function planRemoval(doc: Doc, key: string, hosts: readonly string[] = SI
   if (isLastVisible(doc.projects, key)) return { refused: LAST_VISIBLE };
   const slug = entry.data.slug;
   const refs = findSlugReferences(doc, slug, { exclude: key, hosts });
-  return { key, slug, title: entry.data.title, refs, patches: refs.map((ref) => removalPatch(ref, slug, hosts)) };
+  const options: RemovalOptions = { hosts, hidden: !entry.data.visible };
+  return { key, slug, title: entry.data.title, refs, patches: refs.map((ref) => removalPatch(ref, slug, options)) };
 }

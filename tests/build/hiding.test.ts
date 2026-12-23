@@ -27,6 +27,8 @@ const HIDDEN_SLUG = 'hidden-fixture-zq7';
 const HIDDEN_TITLE = 'Quillon Fixture Zq7';
 const HIDDEN_PITCH = 'Unseen pitch marker vexillum.';
 const HIDDEN_LOG_TITLE = 'Unseen log marker ocarina';
+const HIDDEN_SITE_LOG_TITLE = 'Unseen site log marker theremin';
+const SHOWN_SITE_LOG_TITLE = 'Fixture entry of no project';
 const HIDDEN_COVER = '/media/site/img-7657.jpeg';
 const PHONE_DIGITS = '407-6321';
 const SITE = 'https://amjadrehawi.com';
@@ -86,6 +88,7 @@ function makeFixture(dir: string): void {
   site.experience[1].dates = '';
   site.honors[0].year = '';
   site.education[1].school = '';
+  site.personal.focusLine = '';
   site.thesis.headline = '';
   site.about.heading = '';
   site.contact.heading = '';
@@ -96,6 +99,11 @@ function makeFixture(dir: string): void {
   site.now.push({ label: 'Fixture absolute item', href: `${SITE}/projects/${HIDDEN_SLUG}` });
   site.stats[0].proof = `/projects/${HIDDEN_SLUG}`;
   site.skills.groups[0].items[0].proof = HIDDEN_SLUG;
+  // The site's own log: an entry about the hidden project, which hides with it, and one of no project.
+  site.log = [
+    { date: '2099-01-02', title: HIDDEN_SITE_LOG_TITLE, md: 'Fixture entry.', project: HIDDEN_SLUG },
+    { date: '2099-01-03', title: SHOWN_SITE_LOG_TITLE, md: 'Fixture entry.' },
+  ];
   writeJson(siteFile, site);
 
   const raven = readJson(path.join(dir, 'projects', 'raven.json'));
@@ -235,7 +243,7 @@ describe('hiding rules on build output', () => {
     // No Open Graph image either: no output under its slug at all.
     expect(fs.existsSync(path.join(appOut, 'projects', HIDDEN_SLUG))).toBe(false);
     expect([...walk(appOut), ...walk(path.join(dist, 'static'))].filter((f) => f.includes(HIDDEN_SLUG))).toEqual([]);
-    const markers = [HIDDEN_SLUG, HIDDEN_TITLE, HIDDEN_PITCH, HIDDEN_LOG_TITLE, 'Fixturedomain', 'Fixture callout'];
+    const markers = [HIDDEN_SLUG, HIDDEN_TITLE, HIDDEN_PITCH, HIDDEN_LOG_TITLE, HIDDEN_SITE_LOG_TITLE, 'Fixturedomain', 'Fixture callout'];
     const coverForms = [HIDDEN_COVER, encodeURIComponent(HIDDEN_COVER)];
     const leaks: string[] = [];
     for (const file of outputFiles()) {
@@ -271,6 +279,11 @@ describe('hiding rules on build output', () => {
     expect(html('/projects/raven')).toContain('the fixture');
     expect(html('/projects/raven')).toContain('Fixture link row');
     for (const route of ['/', '/about', '/projects/raven']) expect(html(route), route).not.toContain('Fixture nav item');
+  });
+
+  it('keeps an entry of the site log that names no project, with an empty project cell', () => {
+    const row = new RegExp(`<td class="ar-rev__proj ar-rev__cell-proj"></td><td class="ar-rev__cell-desc">(?:(?!</tr>)[\\s\\S])*${SHOWN_SITE_LOG_TITLE}`);
+    expect(html('/log')).toMatch(row);
   });
 
   it('leaves no trace of an empty phone', () => {
@@ -388,6 +401,7 @@ describe('hiding rules on build output', () => {
 
   it('prints no element for an empty field, no stray separator, and never an empty image source', () => {
     expect(html('/')).not.toContain('class="kicker"');
+    expect(html('/')).not.toContain('hm-hero__focus');
     expect(html('/')).not.toContain('id="thesis-title"');
     const emptyElement = /<(h[1-6]|p|dt|dd|li|blockquote|figcaption)\b[^>]*>\s*<\/\1>/;
     const leadingComma = /<(p|li|dd|dt|h[1-6])\b[^>]*>(?:\s*<[^>]+>)*\s*,\s/;
