@@ -9,7 +9,7 @@
     "tools": []
   },
   "title": "ECEN 50L: Electric Circuits I",
-  "subtitle": "Lab reports, Fall 2024",
+  "subtitle": "Lab work, Fall 2024",
   "role": "Coursework",
   "timeframe": "Fall 2024",
   "status": "completed",
@@ -25,7 +25,7 @@
   },
   "links": [],
   "callouts": [],
-  "pitch": "Lab reports from ECEN 50L, Electric Circuits I, at Santa Clara University, Fall 2024.",
+  "pitch": "Lab work from ECEN 50L, Electric Circuits I, at Santa Clara University, Fall 2024.",
   "highlights": [
     "Laboratory 2: Circuits with series and parallel resistors",
     "Laboratory 7: Operational amplifier circuits"

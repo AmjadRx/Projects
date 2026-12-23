@@ -11,7 +11,7 @@
     ]
   },
   "title": "ECEN 120L: Microprocessor System Design",
-  "subtitle": "Lab reports, Fall 2024",
+  "subtitle": "Lab work, Fall 2024",
   "role": "Coursework",
   "timeframe": "Fall 2024",
   "status": "completed",
@@ -27,7 +27,7 @@
   },
   "links": [],
   "callouts": [],
-  "pitch": "Lab reports from ECEN 120L, Microprocessor System Design, at Santa Clara University, Fall 2024.",
+  "pitch": "Lab work from ECEN 120L, Microprocessor System Design, at Santa Clara University, Fall 2024.",
   "highlights": [
     "Lab 0: The Keil IDE"
   ],
