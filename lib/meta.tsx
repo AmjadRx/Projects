@@ -19,6 +19,9 @@ export function absoluteUrl(path: string): string {
   return `${siteUrl()}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
+/** The public feed (lib/portfolio.ts), which every page's head links (ARCHITECTURE_R4.md 7). */
+const FEEDS = { 'application/json': '/portfolio.json', 'text/markdown': '/portfolio.md' };
+
 /** The title every share card and tab shows: the page's title and the owner's name, or the site title. */
 export function fullTitle(site: Site, title?: string): string {
   const name = site.personal.name.trim();
@@ -55,7 +58,7 @@ export function pageMetadata(
   return {
     ...(title ? { title } : {}),
     ...(description ? { description } : {}),
-    alternates: { canonical: page.path },
+    alternates: { canonical: page.path, types: FEEDS },
     openGraph: {
       type: 'website',
       ...(hasText(name) ? { siteName: name } : {}),

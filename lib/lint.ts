@@ -339,8 +339,8 @@ function internalLinkWarnings(content: ValidContent, visibleSlugs: ReadonlySet<s
 /** "GPA" followed closely by a number ("Major GPA 3.65", "GPA: 3.7"), or a number before it. */
 const GPA_MENTION = /\bGPA\b[^\d\n]{0,12}\d|\d\.\d{1,3}\b[^\d\n]{0,12}\bGPA\b/i;
 /** A North American phone number written with separators: "(530) 407-6321", "+1 530.407.6321". */
-const PHONE_NUMBER = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
-const TEL_LINK = /\btel:/i;
+export const PHONE_NUMBER = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
+export const TEL_LINK = /\btel:/i;
 
 /** True when a label names the GPA: the configured GPA label, or any label with the word "GPA". */
 export function isGpaName(label: string, gpaLabel: string): boolean {

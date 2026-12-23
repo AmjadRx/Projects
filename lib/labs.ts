@@ -3,7 +3,7 @@
  * coursework pages in the register's order, and the small rows and terms /labs hands to the browser.
  */
 import { shownEvidence } from './evidence';
-import { fold, termKey, type LabGroup, type LabRow } from './labFilter';
+import { fold, slugOf, type LabGroup, type LabRow } from './labFilter';
 import type { LinkResolver } from './links';
 import { TERM } from './lint';
 import { COURSE_DOMAINS } from './schema';
@@ -59,7 +59,7 @@ export function labTerms(labs: readonly Project[]): { key: string; label: string
   const terms = new Map<string, { key: string; label: string; count: number }>();
   for (const page of labs) {
     const label = page.course?.term.trim() ?? '';
-    const key = termKey(label);
+    const key = slugOf(label);
     if (key === '') continue;
     const known = terms.get(key);
     if (known) known.count += 1;

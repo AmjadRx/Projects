@@ -41,9 +41,9 @@ export function fold(text: string): string {
   return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** A term as the address writes it: "Fall 2024" is "fall-2024". */
-export function termKey(term: string): string {
-  return fold(term)
+/** Words as an address writes them: "Fall 2024" is "fall-2024". A term's key, and an id in the feed. */
+export function slugOf(words: string): string {
+  return fold(words)
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 }
@@ -52,7 +52,7 @@ export function termKey(term: string): string {
 export function filterLabs(groups: readonly LabGroup[], filter: LabFilter): LabGroup[] {
   const words = fold(filter.text).split(/\s+/).filter(Boolean);
   const matches = (row: LabRow) =>
-    (filter.term === '' || termKey(row.term) === filter.term) && words.every((word) => row.words.includes(word));
+    (filter.term === '' || slugOf(row.term) === filter.term) && words.every((word) => row.words.includes(word));
   return groups.map((group) => ({ ...group, rows: group.rows.filter(matches) })).filter((group) => group.rows.length > 0);
 }
 

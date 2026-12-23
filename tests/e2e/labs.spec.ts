@@ -5,7 +5,7 @@
  * sideways. An entry leads back to the register. With no entry in the content, the page says so.
  */
 import type { Page } from '@playwright/test';
-import { termKey } from '../../lib/labFilter';
+import { slugOf } from '../../lib/labFilter';
 import { UI } from '../../lib/strings';
 import { expect, test } from './support/fixtures';
 import { open } from './support/page';
@@ -52,7 +52,7 @@ test.describe('the register', () => {
       await expect(page.locator('main')).toContainText(UI.labs.count(ofTerm.length, labs.length));
       await field(page).fill(course.code);
       expect(await codes(page)).toEqual([course.code]);
-      expect(new URLSearchParams(query(page)).get('term')).toBe(termKey(course.term));
+      expect(new URLSearchParams(query(page)).get('term')).toBe(slugOf(course.term));
       expect(new URLSearchParams(query(page)).get('q')).toBe(course.code);
       expect(await sameDocument(page)).toBe(true);
 

@@ -6,7 +6,7 @@
  */
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { filterLabs, fold, MAX_TEXT, readFilter, termKey, writeFilter } from '../lib/labFilter';
+import { filterLabs, fold, MAX_TEXT, readFilter, slugOf, writeFilter } from '../lib/labFilter';
 import { UI } from '../lib/strings';
 import { labPage, LABS, labsContent, type LabsContent } from './fixtures/labs';
 
@@ -58,8 +58,8 @@ describe('terms', () => {
   });
 
   it('have a key the address can carry', () => {
-    expect(termKey('Fall 2024')).toBe('fall-2024');
-    expect(termKey('  Été 2024 / Fall  ')).toBe('ete-2024-fall');
+    expect(slugOf('Fall 2024')).toBe('fall-2024');
+    expect(slugOf('  Été 2024 / Fall  ')).toBe('ete-2024-fall');
   });
 });
 
