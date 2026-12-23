@@ -38,5 +38,107 @@
     "Digital laboratory notebook 9",
     "Digital laboratory notebook 10"
   ],
-  "blocks": []
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0101",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-01-digital-laboratory-notebook-1.pdf"
+      },
+      "title": "Digital laboratory notebook 1",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0102",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-02-digital-laboratory-notebook-2.pdf"
+      },
+      "title": "Digital laboratory notebook 2",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0103",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-03-digital-laboratory-notebook-3.pdf"
+      },
+      "title": "Digital laboratory notebook 3",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0104",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-04-digital-laboratory-notebook-4.pdf"
+      },
+      "title": "Digital laboratory notebook 4",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0105",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-05-digital-laboratory-notebook-5.pdf"
+      },
+      "title": "Digital laboratory notebook 5",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0106",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-06-digital-laboratory-notebook-6.pdf"
+      },
+      "title": "Digital laboratory notebook 6",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0107",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-07-digital-laboratory-notebook-7.pdf"
+      },
+      "title": "Digital laboratory notebook 7",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0108",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-08-digital-laboratory-notebook-8.pdf"
+      },
+      "title": "Digital laboratory notebook 8",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0109",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-09-digital-laboratory-notebook-9.pdf"
+      },
+      "title": "Digital laboratory notebook 9",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0110",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-chem-11l/chem-11l-10-digital-laboratory-notebook-10.pdf"
+      },
+      "title": "Digital laboratory notebook 10",
+      "credit": "coursework"
+    }
+  ]
 }

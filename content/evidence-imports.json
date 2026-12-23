@@ -59,6 +59,106 @@
     "src": "/media/site/mathworks-simscape-onramp.webp",
     "file": "93334eeabbd4393b110edf8aaa8acca0"
   },
+  "ev-0101": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "3d641b59a9b266cf",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-01-digital-laboratory-notebook-1.pdf",
+    "file": "9c54c4e3c667a9eec94054eadcd54555"
+  },
+  "ev-0102": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "828e4d2b568d8b81",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-02-digital-laboratory-notebook-2.pdf",
+    "file": "82bb2baec669759e5ee7e0dcb8ec056a"
+  },
+  "ev-0103": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "46b5e05a97e599d5",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-03-digital-laboratory-notebook-3.pdf",
+    "file": "21518b8e09bc88423842b75c74727361"
+  },
+  "ev-0104": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "ccbc2ca9b946eb75",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-04-digital-laboratory-notebook-4.pdf",
+    "file": "7218c78d62701cf8c0a190922bc94c54"
+  },
+  "ev-0105": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "d7cb923f4b130de9",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-05-digital-laboratory-notebook-5.pdf",
+    "file": "535440b5557cb868c6ecce209186ae76"
+  },
+  "ev-0106": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "17bcffabb88107e6",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-06-digital-laboratory-notebook-6.pdf",
+    "file": "30ec8587c35775a563ef459bd18bb554"
+  },
+  "ev-0107": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "4a6930a5f0297df0",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-07-digital-laboratory-notebook-7.pdf",
+    "file": "d69d5ddcbc52b2d66aa7daf072cb62df"
+  },
+  "ev-0108": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "f6ec664ab96ab6cf",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-08-digital-laboratory-notebook-8.pdf",
+    "file": "b9671164293d9e252944da780493da7c"
+  },
+  "ev-0109": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "2d2c8a536cb3cd10",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-09-digital-laboratory-notebook-9.pdf",
+    "file": "afee2882526dc44ee775f9737ed8b4a4"
+  },
+  "ev-0110": {
+    "place": "content/projects/lab-chem-11l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "12f94daf6d783606",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-chem-11l/chem-11l-10-digital-laboratory-notebook-10.pdf",
+    "file": "be821ce4208652f449d1eca868540556"
+  },
   "ev-0111": {
     "place": "content/projects/lab-ecen-21l.json evidence",
     "words": {
