@@ -1558,9 +1558,13 @@ describe('the words of a stored document', () => {
     expect(await said(pdf({ ...pdfReport(), 6: '<< /Type /Sig /ByteRange [0 1 2 3] >>' }), 'a.pdf')).toContain(PDF_TEXT);
     // What an import would cut, and an object that no page uses.
     expect(await said(pdf({ ...pdfReport(), 6: `<< /Producer (A program) /By (${AUTHOR}) >>` }), 'a.pdf')).toContain(AUTHOR);
+    // XMP that does not call itself so.
+    const block = { 6: '<< /Metadata 7 0 R >>', 7: { dict: '', data: Buffer.from(`<by>${AUTHOR}</by>`, 'utf16le') } };
+    expect(await said(pdf({ ...pdfReport(), ...block }), 'a.pdf')).toContain(AUTHOR);
     expect(await said(await zipOf(parts), 'a.docx')).toContain(AUTHOR);
     const inside = { ...parts, 'word/embeddings/a.pdf': pdf(pdfReport()), 'word/media/a.gif': await sharp(await drawing(8, 8)).gif().toBuffer() };
     expect(await said(await zipOf(inside), 'a.docx')).toContain(PDF_TEXT);
+    expect(await said(await zipOf({ ...parts, 'word/notes.xml': Buffer.from(`<w>${PDF_TEXT}</w>`, 'utf16le').swap16() }), 'a.docx')).toContain(PDF_TEXT);
     expect(await wordsOfDocument(Buffer.from('%PDF-1.7 cut'), 'a.pdf')).toBeNull();
     for (const encoded of [Buffer.from(`\ufeff${AUTHOR}`, 'utf16le'), Buffer.from(`\ufeff${AUTHOR}`, 'utf16le').swap16(), Buffer.from(`Caf\xe9, ${AUTHOR}`, 'latin1')]) {
       expect(await said(encoded, 'a.csv')).toContain(AUTHOR);

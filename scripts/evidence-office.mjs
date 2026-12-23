@@ -306,8 +306,11 @@ function wordsIn(parts, main) {
 async function wordsOfBinary(name, bytes) {
   const start = bytes.toString('latin1', 0, 4);
   if (FONT.test(name)) return { words: [], unread: [] };
-  // The settings of a printer are data too, with its name among them.
-  if (SEARCHED.test(start) || PRINTER.test(name)) return { words: wordsIn(new Map([[name, bytes]]), ''), unread: [] };
+  // As plain bytes: the drawings of Windows, a printer's settings with its name, and text in an encoding this module does not know.
+  const isText = /\.(?:xml|rels|vml)$/i.test(name);
+  if (SEARCHED.test(start) || PRINTER.test(name) || isText) {
+    return { words: wordsIn(new Map([[name, bytes]]), ''), unread: isText ? ['a text in an encoding that it does not name'] : [] };
+  }
   try {
     if (start === '%PDF') return await wordsOfPdf(bytes);
     if (start === 'PK\x03\x04') return await wordsOfOffice(bytes);
@@ -318,6 +321,7 @@ async function wordsOfBinary(name, bytes) {
   } catch (error) {
     if (!(error instanceof FileProblem)) throw error;
   }
+  // Most such files are compressed. In their bytes, a short word would be found by chance.
   return { words: [], unread: ['a file inside it'] };
 }
 

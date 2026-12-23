@@ -884,23 +884,37 @@ const wordsOfPages = (pages) => pages.flatMap(({ words, drawn }, i) => [words, d
 /** The pages that no check of words can see into, such as a scan. */
 const wordlessPages = (pages) => pages.flatMap(({ words }, i) => (words.join('').trim() === '' ? [`page ${i + 1}, which has no text`] : []));
 
-/** Every text that the objects of a file hold, whether or not a page uses them, and its blocks of XMP. */
+/** Every text that the objects of a file hold, whether or not a page uses them, and the names of what in them could not be read. */
 function everyText(pdf) {
   const texts = [];
+  const unread = new Set();
   const pending = [...pdf.trailers];
+  // XMP is a stream that says so, or that an entry with that name leads to.
+  const blocks = new Set();
   for (const num of pdf.places.keys()) {
     const object = pdf.fetch(num);
     if (object === null) continue;
     pending.push(object.value);
-    if (object.stream && pdf.nameOf(object.value, 'Type') === 'Metadata') texts.push(pdf.decode(object).data.toString().replaceAll('\0', ''));
+    if (pdf.nameOf(object.value, 'Type') === 'Metadata') blocks.add(num);
   }
   while (pending.length > 0) {
     const value = pending.pop();
     if (value.type === 'string') texts.push(textOf(value));
     if (value.type === 'array') pending.push(...value.items);
-    if (value.type === 'dict') pending.push(...value.entries.map((entry) => entry.value));
+    if (value.type !== 'dict') continue;
+    pending.push(...value.entries.map((entry) => entry.value));
+    const block = get(value, 'Metadata');
+    if (block?.type === 'ref') blocks.add(block.num);
   }
-  return texts;
+  for (const num of blocks) {
+    const object = pdf.fetch(num);
+    if (!object?.stream) continue;
+    const { data, left } = pdf.decode(object);
+    if (left.length > 0) unread.add('XMP');
+    // Without its zeros, UTF-16 reads like any other text.
+    else texts.push(data.toString().replaceAll('\0', ''));
+  }
+  return { texts, unread };
 }
 
 /** What a copy leaves out and `everyText` reads. The rest of it, such as an earlier revision or a comment, stays unread. */
@@ -916,7 +930,9 @@ export async function wordsOfPdf(bytes) {
   const beside = [...values];
   try {
     const pdf = new Pdf(bytes);
-    beside.push(...everyText(pdf));
+    const every = everyText(pdf);
+    beside.push(...every.texts);
+    unread.push(...every.unread);
     const { words, removed } = plan(pdf);
     beside.push(...words);
     unread.push(...[...removed].filter((what) => !TEXTS.has(what)));
