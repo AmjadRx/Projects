@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import LabRegister from '@/components/labs/LabRegister';
 import Glass from '@/components/sheet/Glass';
+import TextLink from '@/components/sheet/TextLink';
 import { FILTER_SCRIPT } from '@/lib/labFilter';
 import { labGroups, labTerms } from '@/lib/labs';
 import { JsonLd, pageMetadata } from '@/lib/meta';
@@ -17,11 +18,16 @@ export function generateMetadata(): Metadata {
 
 /**
  * Coursework and labs (ARCHITECTURE_R4.md 4.1): the register of every visible lab and coursework
- * page. While there is none the page says that entries are being added.
+ * page. While there is none the page says that entries are being added, and links to the projects.
+ *
+ * That link also keeps the page light: for a page with no next/link in its own server code, Next 14
+ * takes the nav's links from the home page's list of scripts, and loads nine of them here
+ * (tests/build/fidelity.test.ts checks).
  */
 export default function LabsPage() {
   const { labs, resolveLink } = siteData();
   const total = labs.length;
+  const allProjects = resolveLink('/projects');
   return (
     <div className="hm-wrap st-page">
       <JsonLd data={labsJsonLd(labs)} />
@@ -52,6 +58,11 @@ export default function LabsPage() {
       ) : (
         <Glass className="st-log-empty">
           <p>{UI.labs.empty}</p>
+          {allProjects ? (
+            <TextLink href={allProjects.href} variant="standalone">
+              {UI.log.seeProjects}
+            </TextLink>
+          ) : null}
         </Glass>
       )}
     </div>

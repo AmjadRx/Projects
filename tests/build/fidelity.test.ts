@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gpaText, hasText, isGpaFact, statText, statusText } from '../../lib/format';
-import { inRegisterOrder } from '../../lib/labs';
+import { entryTitle, inRegisterOrder } from '../../lib/labs';
 import { isCoursePage, isKnownBlock } from '../../lib/schema';
 import { UI } from '../../lib/strings';
 import type { Block, Project, Site } from '../../lib/types';
@@ -432,10 +432,15 @@ describe('every page renders the content exactly', () => {
     // The rows come with the page: only the small part that reads the address waits for a script.
     const addresses = [...main.matchAll(/<a class="lb-row" href="([^"]+)"/g)].map((m) => m[1]);
     expect(addresses).toEqual(labs.map((lab) => `/projects/${lab.slug}`));
-    const expected = labs.flatMap((lab) => [lab.course!.code, lab.course!.title, lab.course!.term, lab.pitch, lab.domain]);
+    const expected = labs.flatMap((lab) => [lab.course!.code, entryTitle(lab), lab.course!.term, lab.pitch, lab.domain]);
     expect(missing(textOf(main), expected)).toEqual([]);
     for (const lab of labs) expect(mainHtml('/projects'), lab.slug).not.toContain(`/projects/${lab.slug}"`);
     expect(pageText('/')).toContain(`${UI.labs.title}${UI.labs.entries(labs.length)}`);
+  });
+
+  it("labs: the page does not load the home page's own script", () => {
+    expect(rawHtml('/')).toMatch(/app\/(?:\(|%28)site(?:\)|%29)\/page-/);
+    expect(rawHtml('/labs')).not.toMatch(/app\/(?:\(|%28)site(?:\)|%29)\/page-/);
   });
 
   it("an entry's page: the course, the term, the tools, the pitch, the highlights and every block, in order, and no status", () => {
