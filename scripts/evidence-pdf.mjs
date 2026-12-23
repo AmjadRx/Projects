@@ -881,17 +881,54 @@ async function readWithPdfJs(bytes) {
 /** The words of the pages, by place and in the pieces the file has them in. The text of a page leaves out what a note or a stamp on it draws. */
 const wordsOfPages = (pages) => pages.flatMap(({ words, drawn }, i) => [words, drawn].map((pieces) => ({ where: `page ${i + 1}`, pieces })));
 
-/** All that a PDF says as it is, its properties, notes, and bookmarks included, whether or not it could be cleaned. */
+/** The pages that no check of words can see into, such as a scan. */
+const wordlessPages = (pages) => pages.flatMap(({ words }, i) => (words.join('').trim() === '' ? [`page ${i + 1}, which has no text`] : []));
+
+/** Every text that the objects of a file hold, whether or not a page uses them, and its blocks of XMP. */
+function everyText(pdf) {
+  const texts = [];
+  const pending = [...pdf.trailers];
+  for (const num of pdf.places.keys()) {
+    const object = pdf.fetch(num);
+    if (object === null) continue;
+    pending.push(object.value);
+    if (object.stream && pdf.nameOf(object.value, 'Type') === 'Metadata') texts.push(pdf.decode(object).data.toString().replaceAll('\0', ''));
+  }
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (value.type === 'string') texts.push(textOf(value));
+    if (value.type === 'array') pending.push(...value.items);
+    if (value.type === 'dict') pending.push(...value.entries.map((entry) => entry.value));
+  }
+  return texts;
+}
+
+/** What a copy leaves out and `everyText` reads. The rest of it, such as an earlier revision or a comment, stays unread. */
+const TEXTS = new Set([...INFO_NAMES, 'custom fields', 'an Info dictionary', 'XMP', "a note's author", 'a path on a computer']);
+
+/**
+ * All that a PDF says as it is, its properties, notes, and bookmarks included, whether or not it
+ * could be cleaned. `unread` names what in it could not be read.
+ */
 export async function wordsOfPdf(bytes) {
   const { values, pages } = await readWithPdfJs(bytes);
-  let beside = [];
+  const unread = wordlessPages(pages);
+  const beside = [...values];
   try {
-    beside = plan(new Pdf(bytes)).words;
+    const pdf = new Pdf(bytes);
+    beside.push(...everyText(pdf));
+    const { words, removed } = plan(pdf);
+    beside.push(...words);
+    unread.push(...[...removed].filter((what) => !TEXTS.has(what)));
   } catch (error) {
-    // A signed file, or one in an unusual shape: its pages and properties are read above.
+    // A signed file, one with another file in it, or one in an unusual shape.
     if (!(error instanceof FileProblem)) throw error;
+    unread.push('some of what stands beside its pages');
   }
-  return [...wordsOfPages(pages), { where: 'its properties, a description, a link, or a bookmark', pieces: [...values, ...beside].map((text) => `${text}\n`) }];
+  return {
+    words: [...wordsOfPages(pages), { where: 'its properties, a description, a link, or a bookmark', pieces: beside.map((text) => `${text}\n`) }],
+    unread,
+  };
 }
 
 /** Only the plain letters and digits of a text, so that two texts compare whatever their lines, spaces, signs, and accents. */
@@ -899,7 +936,8 @@ const lettersOf = (text) => text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '
 
 /**
  * A PDF without its metadata, and the names of what was taken out: the same bytes when there is
- * none. `words` holds what the file still says, by place, in the pieces the file has it in.
+ * none. `words` holds what the file still says, by place, in the pieces the file has it in, and
+ * `unread` names the pages without any.
  */
 export async function stripPdf(input) {
   const pdf = new Pdf(input);
@@ -922,5 +960,10 @@ export async function stripPdf(input) {
     const same = before.pages.length === after.pages.length && before.pages.every(({ digest }, i) => digest === after.pages[i].digest);
     if (!same || before.pages.length === 0) throw unproven();
   }
-  return { bytes, removed: [...removed], words: [...wordsOfPages(before.pages), { where: 'a description, a link, or a bookmark', pieces: words.map((text) => `${text}\n`) }] };
+  return {
+    bytes,
+    removed: [...removed],
+    words: [...wordsOfPages(before.pages), { where: 'a description, a link, or a bookmark', pieces: words.map((text) => `${text}\n`) }],
+    unread: wordlessPages(before.pages),
+  };
 }

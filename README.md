@@ -40,7 +40,7 @@ holds the published site.
 | `npm run check:lockfile`, `npm run check:secrets -- --build` | The lockfile and token check, which also searches tracked files (a pre-commit hook too), and the scan of the build output. |
 | `npm run check:sky`, `npm run build:sky`, `npm run render:stills` | The sky's data and budgets, the star data build, and the still images. |
 | `npm run photos:needed` | Writes `docs/PHOTOS_NEEDED.md`: the pages, honors, and experience entries that have no picture yet. |
-| `npm run evidence:import -- <folder>` | Brings the released items of an evidence folder onto the site: it converts the files, removes their metadata, checks the words, writes `public/media/` and `content/`, and prints a report. It can be run again at any time: `content/evidence-imports.json`, committed with the import, records what it brought in, so a later run leaves alone what was changed on the site since. |
+| `npm run evidence:import -- <folder>` | Brings the released items of an evidence folder onto the site: it converts the files, removes their metadata, checks the words, writes `public/media/` and `content/`, and prints a report. It needs `CONTENT_BLOCKLIST`, for example in `.env.local`, or `--without-private-terms`. It can be run again at any time: `content/evidence-imports.json`, committed with the import, records what it brought in, so a later run leaves alone what was changed on the site since. |
 | `npm run screenshots` | Screenshots of every page at four widths in both themes. |
 | `scripts/subset-fonts.py` | Remakes the font subsets in `public/fonts/`, `app/fonts.css` and `lib/fontFiles.ts` from the full files in `app/fonts/`, with Python, fontTools and brotli (its header says how). |
 

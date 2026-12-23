@@ -6,4 +6,4 @@ export interface PlacedWords {
 }
 
 export declare function isDocument(name: string): boolean;
-export declare function wordsOfDocument(bytes: Buffer, name: string): Promise<PlacedWords[] | null>;
+export declare function wordsOfDocument(bytes: Buffer, name: string): Promise<{ words: PlacedWords[]; unread: string[] } | null>;

@@ -123,12 +123,15 @@ Every list holds items of one shape:
   it is given and never uses the network.
   - **What it checks.** The content rules run over an item's words. Over the words inside a document run
     the two that hold for any text (no cloud-drive link, the owner's name spelled right) and the private
-    terms, where `CONTENT_BLOCKLIST` is set: the report says how many were checked. `check:content` reads
-    the documents of the site for those terms again before every build that has the list, as on Vercel.
-    A PDF must show the same pages after it is
-    cleaned, and one with a bookmark that says what no page shows is skipped. An item that fails is
-    skipped with the reason, and the others go on. It cannot tell whether a name on a page may be
-    public: that is decided before an item is released.
+    terms. Where `CONTENT_BLOCKLIST` is not set the command stops, since a file in a public repository
+    stays in its history; `--without-private-terms` goes on without that check. A PDF must show the same
+    pages after it is cleaned, and one with a bookmark that says what no page shows is skipped. An item
+    that fails is skipped with the reason, and the others go on. The report names a page that has no
+    text, such as a scan. The importer cannot tell whether a name on a page may be public: that is
+    decided before an item is released.
+  - **After the import.** `check:content` reads the PDF, Office, CSV, and text files under
+    `public/media/` for the private terms before every build that has the list, as on Vercel. It fails
+    on a hit and on a file that cannot be opened, and names what it could not read in the others.
   - **Running it again.** A run with nothing new changes nothing. `content/evidence-imports.json`,
     committed with an import, holds the place of each item and digests of its words and its file, so a
     later run knows its own work from the owner's: a cover chosen in the admin, a picture replaced or

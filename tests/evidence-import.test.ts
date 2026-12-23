@@ -1556,11 +1556,28 @@ describe('the words of a stored document', () => {
     const parts = await wordParts();
     expect(await said(pdf(pdfReport(), `/Info << /Author (${AUTHOR}) >>`), 'a.pdf')).toContain(AUTHOR);
     expect(await said(pdf({ ...pdfReport(), 6: '<< /Type /Sig /ByteRange [0 1 2 3] >>' }), 'a.pdf')).toContain(PDF_TEXT);
+    // What an import would cut, and an object that no page uses.
+    expect(await said(pdf({ ...pdfReport(), 6: `<< /Producer (A program) /By (${AUTHOR}) >>` }), 'a.pdf')).toContain(AUTHOR);
     expect(await said(await zipOf(parts), 'a.docx')).toContain(AUTHOR);
     const inside = { ...parts, 'word/embeddings/a.pdf': pdf(pdfReport()), 'word/media/a.gif': await sharp(await drawing(8, 8)).gif().toBuffer() };
     expect(await said(await zipOf(inside), 'a.docx')).toContain(PDF_TEXT);
     expect(await wordsOfDocument(Buffer.from('%PDF-1.7 cut'), 'a.pdf')).toBeNull();
+    for (const encoded of [Buffer.from(`\ufeff${AUTHOR}`, 'utf16le'), Buffer.from(`\ufeff${AUTHOR}`, 'utf16le').swap16(), Buffer.from(`Caf\xe9, ${AUTHOR}`, 'latin1')]) {
+      expect(await said(encoded, 'a.csv')).toContain(AUTHOR);
+    }
     expect(['a.pdf', 'b.DOCX', 'c.webp', 'd.glb'].map(isDocument)).toEqual([true, true, false, false]);
+  });
+
+  it('come with the names of what could not be read', async () => {
+    const unread = async (bytes: Buffer, name: string) => (await wordsOfDocument(bytes, name))?.unread;
+    const parts = await wordParts();
+    const signed = { ...pdfReport(), 1: '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>', 7: '<< /FT /Sig /T (s) /V << /Type /Sig /ByteRange [0 1 2 3] /Contents <00> >> >>' };
+    const photo = await sharp(await drawing(8, 8)).withExif({ IFD0: { Artist: AUTHOR } }).jpeg().toBuffer();
+    expect(await unread(pdf(pdfReport()), 'a.pdf')).toEqual([]);
+    expect(await unread(pdf(signed), 'a.pdf')).toEqual(['some of what stands beside its pages']);
+    expect(await unread(pdf({ ...pdfReport(), 6: '<< /Length 3 >>\nstream\nabc\nendstream' }), 'a.pdf')).toEqual(['unused data']);
+    expect(await unread(await zipOf({ ...parts, 'word/media/a.jpg': photo, 'word/media/a.gif': Buffer.from('GIF89a') }), 'a.docx')).toEqual(['EXIF in a picture', 'a file inside it']);
+    expect(await unread(Buffer.from(AUTHOR, 'utf16le'), 'a.txt')).toEqual(['a text in an encoding that it does not name']);
   });
 });
 
@@ -1591,9 +1608,11 @@ describe('the network and the report', () => {
   it('lists the visible pages with no cover, what an item could not say, and files nothing uses', async () => {
     const setup = new Setup([page('test-page'), page('bare-page'), page('hidden-page', { visible: false })])
       .add('a.png', await drawing(), { use: 'cover', credit: 'team' })
-      .add('b.txt', 'Words', { ...document, kind: 'file' });
+      .add('b.txt', 'Words', { ...document, kind: 'file' })
+      .add('c.pdf', pdf({ ...pdfReport(), 4: { dict: '', data: Buffer.from('0 0 9 9 re f') } }), { ...document, target: { type: 'project', slug: 'bare-page' } });
     const first = formatReport(await setup.run());
-    expect(first).toMatch(/2 imported, 0 updated, 0 unchanged, 0 left as changed on the site, 0 skipped, 0 waiting/);
+    expect(first).toContain('look at it yourself, no check can read it: page 1, which has no text');
+    expect(first).toMatch(/3 imported, 0 updated, 0 unchanged, 0 left as changed on the site, 0 skipped, 0 waiting/);
     expect(first).toContain('no alt text: describe it in the admin');
     expect(first).toContain('not used here: credit');
     expect(first).toMatch(/Visible pages with no cover \(1\):\n {2}bare-page$/);
@@ -1613,7 +1632,11 @@ describe('the network and the report', () => {
     const { CONTENT_BLOCKLIST: _terms, CI: _ci, VERCEL: _vercel, ...env } = process.env;
     const run = (...args: string[]) =>
       spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'scripts/evidence-import.mjs', ...args], { cwd: REPOSITORY, encoding: 'utf8', env });
-    const done = run(setup.evidence, '--root', setup.root);
+    // Without the private terms it stops, unless it is told to go on.
+    const stopped = run(setup.evidence, '--root', setup.root);
+    expect([stopped.status, stopped.stdout, setup.gallery]).toEqual([1, '', []]);
+    expect(stopped.stderr).toContain('--without-private-terms');
+    const done = run(setup.evidence, '--root', setup.root, '--without-private-terms');
     expect([done.status, done.stderr]).toEqual([0, '']);
     expect(done.stdout).toContain('1 imported');
     expect(setup.gallery).toHaveLength(1);

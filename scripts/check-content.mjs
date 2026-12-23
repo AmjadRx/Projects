@@ -197,10 +197,14 @@ const documents =
     ? fs.readdirSync(mediaDir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && isDocument(entry.name)).map((entry) => path.join(entry.parentPath, entry.name)).sort()
     : [];
 for (const file of documents) {
-  const words = await wordsOfDocument(fs.readFileSync(file), path.basename(file));
-  const hit = words && hitInWords(words, { checkText, rules: [], blocklist });
-  if (hit) findings.push({ file: rel(file), path: hit.path, rule: hit.rule, message: hit.message, severity: 'error' });
-  else if (!words) findings.push({ file: rel(file), path: '(file)', rule: 'BLOCKLIST', message: 'Its words cannot be read, so private terms were not checked in it.', severity: 'warning' });
+  const say = (severity, where, message) => findings.push({ file: rel(file), path: where, rule: 'BLOCKLIST', message, severity });
+  const said = await wordsOfDocument(fs.readFileSync(file), path.basename(file));
+  // Neither the importer nor the admin takes a file that nothing can open.
+  if (said === null) say('error', '(file)', 'It cannot be opened, so private terms cannot be checked in it. Replace it or remove it.');
+  const hit = said && hitInWords(said.words, { checkText, rules: [], blocklist });
+  if (hit) say('error', hit.path, hit.message);
+  // The admin takes such a file when the owner confirms that nothing read it.
+  else if (said?.unread.length > 0) say('warning', '(file)', `Private terms were not checked in all of it. Not read: ${said.unread.join(', ')}.`);
 }
 
 // 5. Interface words (docs/V3_PLAN.md D-56): every string literal and every piece of JSX text in

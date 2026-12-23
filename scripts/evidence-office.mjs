@@ -257,14 +257,14 @@ async function clean(parts) {
   return { out, removed: [...removed], inside };
 }
 
-/** The parts of an archive, in their order, and whether it says something beside them. */
+/** The parts of an archive, in their order, and what it says beside them. */
 async function partsOf(bytes) {
   try {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     const entries = Object.values(zip.files);
     const parts = new Map();
     for (const entry of entries) if (!entry.dir) parts.set(entry.name, await entry.async('nodebuffer'));
-    return { parts, hasComment: [zip, ...entries].some(({ comment }) => Boolean(comment)) };
+    return { parts, comments: [zip, ...entries].flatMap(({ comment }) => comment || []) };
   } catch {
     throw new FileProblem('The file is damaged or protected with a password, so it cannot be read.');
   }
@@ -302,12 +302,37 @@ function wordsIn(parts, main) {
   });
 }
 
-/** All that an Office file says as it is, its properties included, and the files inside it, whether or not it could be cleaned. */
+/** The words of a part that is not XML, and what in it could not be read. */
+async function wordsOfBinary(name, bytes) {
+  const start = bytes.toString('latin1', 0, 4);
+  if (FONT.test(name)) return { words: [], unread: [] };
+  // The settings of a printer are data too, with its name among them.
+  if (SEARCHED.test(start) || PRINTER.test(name)) return { words: wordsIn(new Map([[name, bytes]]), ''), unread: [] };
+  try {
+    if (start === '%PDF') return await wordsOfPdf(bytes);
+    if (start === 'PK\x03\x04') return await wordsOfOffice(bytes);
+    if (CLEANED.test(start)) {
+      const { removed } = start === '\x89PNG' ? stripPng(bytes) : stripJpeg(bytes, { keepOrientation: true });
+      return { words: [], unread: removed.map((what) => `${what} in a picture`) };
+    }
+  } catch (error) {
+    if (!(error instanceof FileProblem)) throw error;
+  }
+  return { words: [], unread: ['a file inside it'] };
+}
+
+/**
+ * All that an Office file says as it is, its properties and the files inside it included, whether
+ * or not it could be cleaned. `unread` names what in it could not be read.
+ */
 export async function wordsOfOffice(bytes) {
-  const { parts } = await partsOf(bytes);
-  const inside = [...parts.values()].filter((part) => /^(?:PK\x03\x04|%PDF)/.test(part.toString('latin1', 0, 4)));
-  const within = await Promise.all(inside.map((part) => (part[0] === 0x25 ? wordsOfPdf(part) : wordsOfOffice(part))));
-  return [...wordsIn(parts, ''), ...within.flat()];
+  const { parts, comments } = await partsOf(bytes);
+  const isText = ([, part]) => decode(part) !== null;
+  const others = await Promise.all([...parts].filter((part) => !isText(part)).map(([name, part]) => wordsOfBinary(name, part)));
+  return {
+    words: [...wordsIn(new Map([...parts].filter(isText)), ''), { where: 'a comment of the archive', pieces: comments }, ...others.flatMap(({ words }) => words)],
+    unread: [...new Set(others.flatMap(({ unread }) => unread))],
+  };
 }
 
 /**
@@ -316,11 +341,11 @@ export async function wordsOfOffice(bytes) {
  * inside it. One of those comes without an `ext` to hold it to.
  */
 export async function stripOffice(input, ext) {
-  const { parts, hasComment } = await partsOf(input);
+  const { parts, comments } = await partsOf(input);
   if (ext && (!parts.has(CONTENT_TYPES) || !parts.has(MAIN_PART[ext]))) throw new FileProblem(`The file is not the .${ext} file its name says.`);
   const { out, removed, inside } = await clean(parts);
   const words = [...wordsIn(out, MAIN_PART[ext]), ...inside];
-  if (hasComment) removed.push('a comment');
+  if (comments.length > 0) removed.push('a comment');
   if (removed.length === 0) return { bytes: input, removed, words };
   if ((await clean(out)).removed.length > 0) throw refused('keeps metadata in a place the importer does not know');
   const zip = new JSZip();

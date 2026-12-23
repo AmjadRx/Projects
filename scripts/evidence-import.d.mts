@@ -14,6 +14,8 @@ export interface PlacedItem {
   src?: string;
   size?: number;
   removed?: string[];
+  /** The pages of a document that have no text, so no check of words saw them. */
+  unread?: string[];
   leftOut?: string[];
   noAlt: boolean;
 }
@@ -44,6 +46,8 @@ export declare function importEvidence(options: {
   evidence: string;
   root: string;
   privateRepository?: boolean;
+  /** Stops when CONTENT_BLOCKLIST is not set, as the command does without --without-private-terms. */
+  needsPrivateTerms?: boolean;
   env?: Record<string, string | undefined>;
 }): Promise<ImportReport>;
 export declare function formatReport(report: ImportReport): string;

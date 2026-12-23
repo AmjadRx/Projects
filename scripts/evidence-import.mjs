@@ -2,7 +2,7 @@
 /**
  * The evidence importer (ARCHITECTURE_R4.md sections 2 and 5):
  *
- *   npm run evidence:import -- <path to handoff/evidence> [--private-repository]
+ *   npm run evidence:import -- <path to handoff/evidence> [--private-repository] [--without-private-terms]
  *
  * It reads manifest.json in the folder it is given and brings each released item onto the site: the
  * file, converted and without metadata (./evidence-convert.mjs), into public/media/<slug>/, and a
@@ -24,11 +24,12 @@
  *   its own files only, and lists only those as files to delete.
  * - The rules and the private terms are read as scripts/check-content.mjs reads them. They run over
  *   the item's words and the public name of its file, and those that hold for any text over the words
- *   of a document. A hit is reported by its place and its rule, never by the words.
+ *   of a document. A hit is reported by its place and its rule, never by the words. Where
+ *   CONTENT_BLOCKLIST is not set the command stops: a commit to a public repository stays public,
+ *   and the checks after a push come too late. --without-private-terms goes on.
  *
  * The importer reads the given folder and the repository, and writes only content/ and
- * public/media/. Usage: node scripts/evidence-import.mjs <evidence folder> [--private-repository]
- * [--root <repository directory>]
+ * public/media/. `--root <repository directory>` names another repository.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -186,10 +187,13 @@ function readSetting(root, env, name) {
   return '';
 }
 
-function readCheck(root, env) {
+function readCheck(root, env, needsPrivateTerms) {
   const blocklist = parseBlocklist(readBlocklist(root, env));
-  if (blocklist.length === 0 && missingBlocklistIsError(env)) {
-    throw new Error('CONTENT_BLOCKLIST is not set, so private terms cannot be checked and nothing is imported.');
+  if (blocklist.length === 0 && (needsPrivateTerms || missingBlocklistIsError(env))) {
+    throw new Error(
+      'CONTENT_BLOCKLIST is not set, so private terms cannot be checked and nothing is imported. ' +
+        'Set it, for example in .env.local, or add --without-private-terms to import without that check.',
+    );
   }
   const url = readSetting(root, env, 'NEXT_PUBLIC_SITE_URL');
   return {
@@ -733,7 +737,7 @@ async function importItem(raw, context) {
       }
       isTheirs = state === 'theirs';
       Object.assign(record, { src, file: stored ?? digestOf(out.ext, out.bytes) });
-      Object.assign(line, { src, size: out.bytes.length, removed: out.removed });
+      Object.assign(line, { src, size: out.bytes.length, removed: out.removed, unread: out.unread });
     } else {
       const source = digest(fs.readFileSync(locate(context.folder, item.file)));
       if (was?.source !== undefined && was.source !== source && was.upload === upload) {
@@ -777,7 +781,7 @@ function leftOf(id, { root, content, known, records, done }) {
  * Imports the released items of an evidence folder into a repository, and says what became of each.
  * Throws only when nothing can be imported at all: no manifest, or content that cannot be read.
  */
-export async function importEvidence({ evidence, root, privateRepository = false, env = process.env }) {
+export async function importEvidence({ evidence, root, privateRepository = false, needsPrivateTerms = false, env = process.env }) {
   let folder;
   try {
     folder = fs.realpathSync.native(evidence);
@@ -785,7 +789,7 @@ export async function importEvidence({ evidence, root, privateRepository = false
     throw new Error('The evidence folder does not exist.');
   }
   const items = readManifest(folder);
-  const check = readCheck(root, env);
+  const check = readCheck(root, env, needsPrivateTerms);
   const content = readContent(root);
   if (!SiteSchema.safeParse(content.get(SITE_FILE)).success) throw new Error(`${SITE_FILE} does not validate. Run "npm run check:content".`);
   const original = new Map([...content].map(([file, data]) => [file, JSON.stringify(data)]));
@@ -899,7 +903,7 @@ export async function importEvidence({ evidence, root, privateRepository = false
 
 /** The report in plain lines: ids, public addresses, field names, and reasons, and never the words of an item. */
 export function formatReport(report) {
-  const line = ({ id, to, place, src, size, isNew, changes, instead, left, removed = [], leftOut = [], noAlt }) =>
+  const line = ({ id, to, place, src, size, isNew, changes, instead, left, removed = [], unread = [], leftOut = [], noAlt }) =>
     [
       `  ${id}  ${to}${place === 'honor' ? '' : `, ${place}`}`,
       src && `${src}, ${formatBytes(size)}`,
@@ -907,6 +911,7 @@ export function formatReport(report) {
       instead && `in place of ${instead}`,
       left,
       removed.length > 0 && `removed: ${removed.join(', ')}`,
+      unread.length > 0 && `look at it yourself, no check can read it: ${unread.join(', ')}`,
       leftOut.length > 0 && `not used here: ${leftOut.join(', ')}`,
       noAlt && 'no alt text: describe it in the admin',
     ]
@@ -939,12 +944,13 @@ export function formatReport(report) {
   ].join('\n');
 }
 
-const USAGE = 'Usage: npm run evidence:import -- <path to handoff/evidence> [--private-repository]';
+const USAGE = 'Usage: npm run evidence:import -- <path to handoff/evidence> [--private-repository] [--without-private-terms]';
+const FLAG = { type: 'boolean' };
 
 async function main() {
   let options;
   try {
-    options = parseArgs({ allowPositionals: true, options: { 'private-repository': { type: 'boolean' }, root: { type: 'string' } } });
+    options = parseArgs({ allowPositionals: true, options: { 'private-repository': FLAG, 'without-private-terms': FLAG, root: { type: 'string' } } });
   } catch {
     options = { positionals: [] };
   }
@@ -958,6 +964,7 @@ async function main() {
       evidence: path.resolve(positionals[0]),
       root: values.root ? path.resolve(values.root) : REPOSITORY,
       privateRepository: values['private-repository'] === true,
+      needsPrivateTerms: values['without-private-terms'] !== true,
     });
     console.log(formatReport(report));
   } catch (error) {

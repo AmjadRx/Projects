@@ -165,11 +165,12 @@ function plainText(bytes) {
 }
 
 /**
- * The file to store: its bytes, its extension, the names of what was taken out of it, and the words
- * it says, by place and in pieces. `type` is its entry in FILE_TYPES (lib/storage/rules.ts).
+ * The file to store: its bytes, its extension, the names of what was taken out of it, the words it
+ * says, by place and in pieces, and the names of what in it has no words to read. `type` is its
+ * entry in FILE_TYPES (lib/storage/rules.ts).
  */
 export async function convert(bytes, { ext, group }) {
-  const kept = { bytes, ext, removed: [], words: [] };
+  const kept = { bytes, ext, removed: [], words: [], unread: [] };
   if (bytes.length === 0) throw new FileProblem('The file is empty.');
   if (ext === 'csv' || ext === 'txt') return { ...kept, words: [{ where: 'its text', pieces: [plainText(bytes)] }] };
   if (!Object.hasOwn(SIGNATURES, ext)) throw new AdminOnly(WAITS[group]);
