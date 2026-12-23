@@ -188,6 +188,12 @@ describe('the evidence of a page', () => {
       const refused = EVIDENCE_CREDITS.filter((credit) => paths(lab({ kind, evidence: [report({ credit })] })).includes('evidence.0.credit'));
       expect(refused, kind).toEqual(['own', 'team']);
     }
+    // A report is one whatever row shows it.
+    for (const media of [{ kind: 'document', src: '/media/test/a' }, { src: '/media/test/A.PDF' }, { src: '/media/test/a.docx?download=1' }]) {
+      expect(paths(lab({ evidence: [report({ kind: 'file', media, credit: 'own' })] })), media.src).toEqual(['evidence.0.credit']);
+    }
+    expect(paths(lab({ evidence: [report({ kind: 'file', media: { src: '/media/test/model.m' }, credit: 'own' })] }))).toEqual([]);
+    expect(paths({ ...project(), evidence: [report({ kind: 'file', credit: 'own' })] })).toEqual([]);
     // A photo of the bench is the owner's own work, on a lab page too.
     const photo = { id: 'ev-1', kind: 'image', media: { kind: 'image', src: '/media/test/a.webp', alt: 'A test picture' }, title: 'The bench', credit: 'own' };
     expect(paths(lab({ evidence: [photo] }))).toEqual([]);
@@ -271,6 +277,8 @@ describe('the content check on evidence', () => {
       'https://github.com/Owner/Name?tab=readme',
       'https://github.com/-Owner/Name',
       'https://github.com/Ow--ner/Name',
+      `https://github.com/${'a-'.repeat(19)}b/Name`,
+      `https://github.com/${'a-'.repeat(20)}b/Name`,
       'https://github.com/Owner/..',
       'http://github.com/Owner/Name',
       'https://gitlab.com/Owner/Name',

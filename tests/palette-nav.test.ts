@@ -143,7 +143,7 @@ describe('the nav laid out in a browser', () => {
           await Promise.all([...document.fonts].map((face) => face.load()));
           await document.fonts.ready;
         });
-        for (const width of [320, 360, 390, 768, 1024, 1120, 1280, 1440]) {
+        for (const width of [320, 360, 390, 768, 1024, 1120, 1216, 1280, 1344, 1440]) {
           await page.setViewportSize({ width, height: 800 });
           const report = await page.evaluate(() => {
             const inner = document.querySelector('.ar-nav__in') as HTMLElement;
@@ -185,9 +185,9 @@ describe('the nav laid out in a browser', () => {
           expect(report.button.height, where).toBeGreaterThanOrEqual(44);
           expect(report.button.width, where).toBeGreaterThanOrEqual(44);
           expect(report.button.right, where).toBeLessThanOrEqual(report.right + 0.5);
-          // The icon alone under 1120 px; the shortcut from 1120 px; the word from 1280 px.
-          expect(report.kbd !== 'none', where).toBe(width >= 1120);
-          expect(report.word !== 'none', where).toBe(width >= 1280);
+          // The icon alone under 1216 px; the shortcut from 1216 px; the word from 1344 px.
+          expect(report.kbd !== 'none', where).toBe(width >= 1216);
+          expect(report.word !== 'none', where).toBe(width >= 1344);
           // The links' <nav> is in the row only where its links are drawn, from 1024 px.
           expect(report.navDrawn, where).toBe(width >= 1024);
           // Menu under 1024 px: a 44 px target named "Menu", its word drawn from 360 px.

@@ -161,6 +161,7 @@
   .ar-readout__go,
   .hm-now__go,
   .hm-index__go,
+  .lb-tools .ar-filter__row,
   .lb-row__go,
   .lb-strip > .ar-link--standalone,
   .st-links__go,
@@ -214,6 +215,11 @@
   }
   .hm-hero__title {
     font-size: 44px;
+  }
+
+  /* The register keeps its count: a filtered one says how much of it is on the paper. */
+  .lb-tools > .ar-filter {
+    display: block !important;
   }
 
   /* What reads as one piece stays on one page; a heading stays with what follows it. */
@@ -867,6 +873,9 @@
   .pj-sheet .ar-tb__cell--project {
     grid-column: 1 / span 2;
     border-top: 0;
+  }
+  .pj-sheet .ar-tb__cell--project.ar-tb__cell--wide {
+    grid-column: 1 / -1;
   }
   .pj-sheet .ar-tb__cell--sheet {
     grid-column: 3;

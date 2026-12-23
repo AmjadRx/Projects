@@ -26,6 +26,9 @@
 
 /* ---------- The register ---------- */
 
+/* A filtered address: nothing that the filter moves is seen until it has been read (lib/labFilter.ts). */
+[data-lab-filter] :is(.lb-reg, .lb-tools, .hm-foot) { visibility: hidden; }
+
 .lb-reg { padding: 0; overflow: hidden; }
 .lb-reg__head { display: none; }
 .lb-group + .lb-group { border-top: 1px solid var(--ink-mute); }
@@ -42,7 +45,7 @@
 .lb-row:hover { background-color: color-mix(in srgb, var(--sheet-3) 55%, transparent); }
 .lb-row:focus-visible { outline-offset: -2px; }
 .lb-row__code, .lb-row__term, .lb-row__evidence { font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
-.lb-row__code { grid-column: 1; grid-row: 1; }
+.lb-row__code { grid-column: 1; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
 .lb-row__term { grid-column: 2; grid-row: 1; }
 .lb-row__title { grid-column: 1 / -1; font-size: 17px; line-height: 1.45; font-weight: 600; font-variation-settings: "wdth" 112; font-stretch: 112%; }
 .lb-row__line { grid-column: 1 / -1; max-width: var(--measure); font-size: 15px; line-height: 1.5; color: var(--ink-dim); }
@@ -63,6 +66,8 @@
   .lb-row__title { grid-column: 2; grid-row: 1; }
   .lb-row__term { grid-column: 3; grid-row: 1; }
   .lb-row__evidence { grid-column: 4; grid-row: 1; }
+  /* The column's head says it for the eye. */
+  .lb-row__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lb-row__go { display: inline-flex; grid-column: 5; grid-row: 1; justify-self: end; }
   .lb-row__line { grid-column: 2 / 5; grid-row: 2; max-width: none; }
 }
@@ -86,12 +91,23 @@
 /* ---------- The chips over the projects ---------- */
 
 .lb-kinds { margin-bottom: var(--space-4); }
+@container frame (max-width: 767px) { .lb-kinds .ar-filter__row { flex-wrap: wrap; overflow-x: visible; } }
 .lb-kinds .ar-filter__btn { text-decoration: none; }
 .lb-kinds .ar-filter__btn[aria-current] { color: var(--ink); border-color: var(--line); background-color: var(--sheet-3); box-shadow: inset 0 -2px 0 var(--line); }
 .lb-kinds .ar-filter__btn[aria-current] .ar-filter__n { color: var(--line); }
 .pj-cards__none { margin: var(--space-6) 0 0; }
 
+/* High contrast drops the fill and the line that mark a chosen chip, here, on /labs, and over the projects. */
+@media (forced-colors: active) {
+  .ar-filter__btn:is([aria-pressed="true"], [aria-current]) {
+    forced-color-adjust: none; color: HighlightText; border-color: Highlight; background-color: Highlight; box-shadow: none;
+  }
+  .ar-filter__btn:is([aria-pressed="true"], [aria-current]) .ar-filter__n { color: inherit; }
+}
+
 /* ---------- An entry's page ---------- */
 
 /* While an entry has no photo its cover is a low band, so the course and the reports open the page. */
 .lb-entry .ar-dim--nophoto .ar-well { aspect-ratio: auto; height: 160px; }
+/* The course takes the title block's first row alone, so its longest word stays whole beside the rail. */
+.lb-entry .ar-tb__cell:nth-child(2) { border-top: 1px solid var(--rule); }

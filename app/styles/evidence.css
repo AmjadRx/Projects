@@ -16,7 +16,8 @@
 .ev-list--rows > li + li { border-top: 1px solid var(--rule); }
 @container frame (max-width: 767px) { .ev-list--rows { padding: var(--space-1) var(--space-4); } }
 @container frame (min-width: 768px) {
-  .ev-list--rows > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  /* The title keeps a readable width, and a third link wraps under the others. */
+  .ev-list--rows > li { grid-template-columns: minmax(240px, 1fr) minmax(0, max-content); align-items: center; }
   .ev-item__reader, .ev-list--rows .ar-repo { grid-column: 1 / -1; }
 }
 
@@ -36,5 +37,10 @@
 .ev-item__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
 .ev-item__loading { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
 .ev-item__viewer { display: grid; gap: var(--space-2); min-width: 0; }
+/* The download link's margins are for a viewer's caption line, and its details for the glass there. */
+.ev .ar-mv__dl { margin: 0; }
+.ev-item__viewer .ar-mv__dl-meta { color: var(--ink-dim); }
 
 .st-hon__view { justify-self: start; margin: 0; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+/* High contrast drops the line color, the only thing that marks this control. */
+@media (forced-colors: active) { .st-hon__view { text-decoration: underline; } }

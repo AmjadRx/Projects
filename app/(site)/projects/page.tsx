@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { domainFilter, domainKeys, kindFilter } from '@/components/sheet/DomainFilter';
+import { domainFilter, domainKeys, hasCompetitions, kindFilter } from '@/components/sheet/DomainFilter';
 import ProjectCard, { CARD_SIZES } from '@/components/sheet/ProjectCard';
 import ProjectExplorer from '@/components/sheet/ProjectExplorer';
 import { pageMetadata } from '@/lib/meta';
@@ -49,7 +49,7 @@ export default function ProjectsPage() {
         <h1 className="pj-title" id="projects-title">
           {heading}
         </h1>
-        <p className="pj-sub">{UI.projects.line}</p>
+        <p className="pj-sub">{hasCompetitions(projects) ? UI.projects.lineWithCompetitions : UI.projects.line}</p>
       </header>
       <ProjectExplorer
         gridId="project-grid"

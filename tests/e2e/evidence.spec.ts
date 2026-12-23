@@ -3,8 +3,7 @@
  * whatever evidence the content holds: a document's reader opens under its row and loads nothing
  * before that; its file opens in a new tab; pictures and certificates open in the lightbox; a model,
  * a video, a file, a repository, and a link each have their viewer or their link. A kind the content
- * does not hold is skipped, by name. To see every kind, build and run the suite with
- * SITE_CONTENT_DIR on a folder that has them all.
+ * does not hold is skipped, by name; `npm run test:e2e:kinds` (./every-kind.mjs) runs them all.
  */
 import type { Locator, Page } from '@playwright/test';
 import { shownEvidence } from '../../lib/evidence';
@@ -35,15 +34,17 @@ async function show(page: Page, found: NonNullable<ReturnType<typeof first>>): P
   const item = row(page, found.item);
   await item.scrollIntoViewIfNeeded();
   await expect(item.locator('.ev-credit')).toHaveText(UI.evidence.credits[found.item.credit]);
+  await expect(item.locator('a[download]')).toHaveCount(found.item.download ? 1 : 0);
   return item;
 }
 
-/** The lightbox opens from `opener`, keeps focus, and gives it back on Escape. */
-async function lightboxFrom(page: Page, opener: Locator, alt: string): Promise<void> {
+/** The lightbox opens from `opener`, named after what it shows, keeps focus, and gives it back on Escape. */
+async function lightboxFrom(page: Page, opener: Locator, alt: string, name: string): Promise<void> {
   await opener.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name });
   await expect(dialog.getByRole('img', { name: alt }).first()).toBeVisible();
+  await expect(dialog.locator('a[download]')).toHaveCount(0);
   expect(await focusInside(dialog)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
@@ -71,7 +72,6 @@ for (const width of [PHONE, DESKTOP]) {
       await expect(item.locator('canvas').first()).toBeVisible();
       await expect(item.getByText(/^of \d+$/)).toBeVisible();
       await expect(read).toBeFocused();
-      if (!pdf!.item.download) await expect(item.locator('a[download]')).toHaveCount(0);
       await page.keyboard.press('Enter');
       await expect(item.locator('.ev-item__reader')).toHaveCount(0);
     });
@@ -103,7 +103,7 @@ for (const width of [PHONE, DESKTOP]) {
     test('a picture opens in the lightbox and gives focus back', async ({ page }) => {
       test.skip(!picture, 'the content has no picture as evidence');
       const item = await show(page, picture!);
-      await lightboxFrom(page, item.getByRole('button').first(), picture!.item.kind === 'image' ? (picture!.item.media.alt ?? '') : '');
+      await lightboxFrom(page, item.getByRole('button').first(), picture!.item.kind === 'image' ? (picture!.item.media.alt ?? '') : '', picture!.item.title.trim());
     });
 
     const model = first('model');
@@ -139,7 +139,7 @@ for (const width of [PHONE, DESKTOP]) {
       await expect(page.locator('.st-hon__view')).toHaveCount(honors.length);
       for (const honor of honors) {
         const opener = page.getByRole('button', { name: new RegExp(`^View [a-z]+ ?: ${honor.title.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
-        await lightboxFrom(page, opener, honor.evidence!.find((media) => media.src.trim() !== '')!.alt ?? '');
+        await lightboxFrom(page, opener, honor.evidence!.find((media) => media.src.trim() !== '')!.alt ?? '', honor.title.trim());
       }
     });
   });

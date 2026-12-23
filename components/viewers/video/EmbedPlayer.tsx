@@ -57,10 +57,12 @@ function pauseMessage(provider: EmbedInfo['provider']): string {
  */
 export default function EmbedPlayer({
   media,
+  label = UI.viewers.video.videoFallback,
   takeFocus = false,
   layer = 0,
 }: {
   media: ResolvedMedia;
+  label?: string;
   takeFocus?: boolean;
   layer?: number;
 }) {
@@ -107,7 +109,7 @@ export default function EmbedPlayer({
   // The provider is named in the caption line when the content gives no caption (bundle VideoPlayer).
   return (
     <ViewerFrame
-      label={UI.viewers.video.videoFallback}
+      label={label}
       kind={UI.viewers.kind.video}
       aspect={aspect}
       caption={media.caption}

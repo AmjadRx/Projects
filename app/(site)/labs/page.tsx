@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import LabRegister from '@/components/labs/LabRegister';
 import Glass from '@/components/sheet/Glass';
+import { FILTER_SCRIPT } from '@/lib/labFilter';
 import { labGroups, labTerms } from '@/lib/labs';
 import { JsonLd, pageMetadata } from '@/lib/meta';
 import { homeMetaImage } from '@/lib/og/meta';
@@ -24,6 +25,7 @@ export default function LabsPage() {
   return (
     <div className="hm-wrap st-page">
       <JsonLd data={labsJsonLd(labs)} />
+      <script dangerouslySetInnerHTML={{ __html: FILTER_SCRIPT }} />
       <header className="st-head">
         <h1 className="st-title">{UI.labs.title}</h1>
         {total > 0 ? <p className="st-sub">{UI.labs.line}</p> : null}
@@ -43,7 +45,7 @@ export default function LabsPage() {
               text: UI.labs.textLabel,
               none: UI.labs.none,
               clear: UI.labs.clear,
-              columns: { code: UI.labs.code, course: UI.labs.course, term: UI.labs.term, evidence: UI.labs.evidence },
+              columns: { code: UI.labs.code, title: UI.labs.entryTitle, term: UI.labs.term, evidence: UI.labs.evidence },
             }}
           />
         </Suspense>

@@ -1,12 +1,13 @@
 /**
  * The JSON-LD of the pages (ARCHITECTURE.md 5, "Also new"; docs/V3_PLAN.md D-41): `Person` on the
- * home page and `CreativeWork` on each visible project page, built only from fields that page
- * shows. An empty field is left out; there is never a telephone, and the owner is a contributor
+ * home page, `CollectionPage` on /labs, and `CreativeWork` on each visible page of a project, a lab,
+ * or coursework, built only from fields that page shows. An empty field is left out; there is never a telephone, and the owner is a contributor
  * to a project in the role the content gives, never its sole author (team work stays the team's).
  * lib/jsonld.ts serializes the result for the script element.
  */
 import 'server-only';
 import { hasText } from './format';
+import { entryTitle } from './labs';
 import { resolveMedia } from './media-server';
 import { absoluteUrl } from './meta';
 import { siteUrl, socialLinksFor } from './site';
@@ -74,7 +75,7 @@ export function creativeWorkJsonLd(site: Site, project: Project, rev?: string) {
   };
 }
 
-/** /labs as a `CollectionPage`: its title, its address, and its entries in the register's order. */
+/** /labs as a `CollectionPage`: its title, its address, and its entries as the register's rows name them. */
 export function labsJsonLd(labs: readonly Project[]) {
   return {
     '@context': 'https://schema.org',
@@ -88,7 +89,7 @@ export function labsJsonLd(labs: readonly Project[]) {
             itemListElement: labs.map((lab, i) => ({
               '@type': 'ListItem',
               position: i + 1,
-              name: lab.title.trim(),
+              name: `${lab.course?.code.trim()} ${entryTitle(lab)}`,
               url: absoluteUrl(`/projects/${lab.slug}`),
             })),
           },

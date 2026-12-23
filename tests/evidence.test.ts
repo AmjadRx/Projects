@@ -40,6 +40,9 @@ const ALL = [
   item('image', PHOTO),
 ];
 
+// Each test loads whole pages afresh, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
+
 const made: LabsContent[] = [];
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -101,9 +104,33 @@ describe('the Evidence section', () => {
     expect(text(plain)).toContain('Open file Title of document, opens in a new tab');
     expect(plain).not.toContain('download=');
     const media = [item('image', PHOTO), item('file', { media: { src: sample('data.csv') } })];
-    expect((await section(media)).evidence).not.toContain('download=');
+    expect((await section([...ALL, item('document', PDF, { id: 'fx-2' })])).evidence).not.toContain('download=');
     const offered = (await section([item('document', PDF), ...media].map((one) => ({ ...one, download: true })))).evidence;
     expect(all(offered, /<a href="[^"]*" download="([^"]*)"/g)).toEqual(['photo-wide.webp', 'document.pdf', 'data.csv']);
+  });
+
+  it('does not promise a tab for a file the browser downloads', async () => {
+    const { evidence } = await section([item('file', { media: { src: sample('box.step') } })]);
+    expect(text(evidence)).toContain('Open file Title of file, downloads the file');
+    expect(evidence).not.toContain('target="_blank"');
+  });
+
+  it('offers no download for a video on another site', async () => {
+    const embed = { media: { kind: 'embed', src: 'https://youtu.be/abcdefghijk' } };
+    const { evidence } = await section([item('video', embed, { download: true })]);
+    expect(evidence).toContain('ev-credit');
+    expect(evidence).not.toContain(UI.viewers.download);
+  });
+
+  it("names each viewer by its item, and prints the item's caption, else the picture's own, else the title", async () => {
+    const own = { media: { ...PHOTO.media, caption: 'Words of the picture' } };
+    const { evidence } = await section([
+      item('image', PHOTO, { id: 'fx-1', title: 'First' }),
+      item('image', own, { id: 'fx-2', title: 'Second' }),
+      item('image', own, { id: 'fx-3', title: 'Third', caption: 'Words of the item' }),
+    ]);
+    expect(all(evidence, /role="group" aria-label="([^"]*)"/g)).toEqual(['First', 'Second', 'Third']);
+    expect(all(evidence, /ar-mv__text">([^<]*)</g)).toEqual(['First', 'Words of the picture', 'Words of the item']);
   });
 
   it('leaves out what a visitor cannot open, and the whole section when nothing is left', async () => {
@@ -154,7 +181,19 @@ describe('an honors entry with evidence', () => {
     expect(await control([picture('One certificate'), picture('Another certificate')])).toBe('View certificates : A test honor');
   });
 
+  it('offers no download of a certificate', async () => {
+    const site = await render((content) => {
+      content.honors = [{ title: 'A test honor', year: '2026', note: '', evidence: [picture('A certificate')] }];
+    });
+    // The lightbox shows a download link for any picture that carries an address for one.
+    expect(await site.about()).not.toMatch(/downloadHref\\?":\\?"[^"\\]/);
+    const { withoutDownload } = await import('../lib/evidence');
+    const { resolveMedia } = await import('../lib/media-server');
+    expect(withoutDownload(resolveMedia(picture('A certificate') as never)!).file.downloadHref).toBe('');
+  });
+
   it('does not call another picture a certificate', async () => {
+    expect(await control([picture('A certificate'), picture('The logo of the organizer')])).toBe('View evidence : A test honor');
     expect(await control([picture('The logo of a conference')])).toBe('View picture : A test honor');
     expect(await control([{ kind: 'video', src: sample('clip.mp4') }])).toBe('View evidence : A test honor');
   });

@@ -64,7 +64,8 @@ export default function FilterBar({
         ))}
       </div>
       <p className="ar-filter__count" aria-live="polite">
-        {results[shown]}
+        {/* New with each choice, so a choice that leaves the same number is announced too. */}
+        <span key={selected}>{results[shown]}</span>
       </p>
     </div>
   );

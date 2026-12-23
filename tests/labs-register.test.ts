@@ -6,10 +6,12 @@
  * a router that reports late nor a browser that refuses the change loses what was typed.
  */
 import { act, createElement as h, useSyncExternalStore, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import LabRegister from '../components/labs/LabRegister';
-import { fold } from '../lib/labFilter';
+import { FILTER_MARK, FILTER_SCRIPT, fold } from '../lib/labFilter';
 
 /** The router's own idea of the query, which a test lets it learn when it chooses. */
 const router = vi.hoisted(() => ({ query: '', listeners: new Set<() => void>() }));
@@ -44,7 +46,7 @@ const PROPS = {
     options: [{ key: 'spring-2025', label: 'Spring 2025', count: 1 }, { key: 'fall-2024', label: 'Fall 2024', count: 2 }],
     results: [0, 1, 2, 3].map((n) => `${n} of 3`),
   },
-  words: { text: 'Words', none: 'Nothing matches', clear: 'Clear', columns: { code: 'Code', course: 'Course', term: 'Term', evidence: 'Evidence' } },
+  words: { text: 'Words', none: 'Nothing matches', clear: 'Clear', columns: { code: 'Code', title: 'Title', term: 'Term', evidence: 'Evidence' } },
 };
 
 let root: Root;
@@ -120,6 +122,74 @@ describe('the register', () => {
     expect([codes(), pressed(), field().value]).toEqual([['b'], 'Fall 20242', 'beam']);
     await go('/labs?term=fall-1999');
     expect([codes(), pressed(), field().value]).toEqual([['a', 'b', 'c'], 'All3', '']);
+  });
+
+  it('reads the address before anything is painted, and only then shows the register', () => {
+    window.history.replaceState(null, '', '/labs?term=fall-2024');
+    // The page's own script marks a filtered address before the rows are drawn.
+    new Function(FILTER_SCRIPT)();
+    expect(document.documentElement.hasAttribute(FILTER_MARK)).toBe(true);
+    // What flushSync leaves is what the browser paints first: no effect that waits for a paint has run.
+    flushSync(() => root.render(h(LabRegister, PROPS)));
+    expect(codes()).toEqual(['b', 'c']);
+    expect(document.documentElement.hasAttribute(FILTER_MARK)).toBe(false);
+  });
+
+  it('is not held back at an address with no filter, or for good when the scripts never come', () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, '', '/labs?other=1');
+    new Function(FILTER_SCRIPT)();
+    expect(document.documentElement.hasAttribute(FILTER_MARK)).toBe(false);
+    window.history.replaceState(null, '', '/labs?q=beam');
+    new Function(FILTER_SCRIPT)();
+    expect(document.documentElement.hasAttribute(FILTER_MARK)).toBe(true);
+    vi.advanceTimersByTime(3000);
+    expect(document.documentElement.hasAttribute(FILTER_MARK)).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('keeps what was typed before the scripts came, on top of the address', async () => {
+    window.history.replaceState(null, '', '/labs?term=fall-2024');
+    // The page as the server sent it, in the DOM before React.
+    await act(async () => root.unmount());
+    frame.innerHTML = renderToString(h(LabRegister, PROPS));
+    field().value = 'column';
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const recovered: unknown[] = [];
+    await act(async () => {
+      root = hydrateRoot(frame, h(LabRegister, PROPS), { onRecoverableError: (error) => recovered.push(error) });
+    });
+    expect([said.mock.calls, recovered], 'React hydrated what the server sent, with nothing to report').toEqual([[], []]);
+    expect([codes(), field().value, count()]).toEqual([['c'], 'column', '1 of 3']);
+    expect(window.location.search).toBe('?term=fall-2024&q=column');
+  });
+
+  it('puts a change on top of an address it has not been told about yet', async () => {
+    await mount();
+    window.history.pushState(null, '', '/labs?term=fall-2024');
+    await type('column');
+    expect(codes()).toEqual(['c']);
+    expect(window.location.search).toBe('?term=fall-2024&q=column');
+  });
+
+  it('gives focus back to the row that was opened, after Back', async () => {
+    window.history.replaceState({ labRow: '/projects/c' }, '', '/labs?q=column');
+    await act(async () => root.render(h(LabRegister, PROPS)));
+    expect(document.activeElement?.getAttribute('href')).toBe('/projects/c');
+    // Opening a row is what leaves that note, beside whatever the router keeps there.
+    window.history.replaceState({ router: 1 }, '');
+    await act(async () => frame.querySelector<HTMLAnchorElement>('.lb-row')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+    expect(window.history.state).toEqual({ router: 1, labRow: '/projects/a' });
+  });
+
+  it('announces a choice that leaves the same number of rows', async () => {
+    await mount('/labs?q=column');
+    await press('Fall 2024');
+    const line = frame.querySelector('.ar-filter__count')!;
+    const [before, words] = [line.firstChild, line.textContent];
+    await press('Spring 2025');
+    expect(line.textContent).toBe(words);
+    expect(line.firstChild).not.toBe(before);
   });
 
   it('follows a link or the Back button that changes the address while the page stays', async () => {

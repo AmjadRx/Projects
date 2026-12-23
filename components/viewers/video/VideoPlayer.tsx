@@ -49,7 +49,7 @@ const MOTION_STYLE = {
 export default function VideoPlayer(props: VideoPlayerProps) {
   if (props.media.kind === 'embed') {
     return (
-      <EmbedPlayer media={props.media} takeFocus={props.takeFocus} layer={props.inLightbox ? LIGHTBOX_LAYER : 0} />
+      <EmbedPlayer media={props.media} label={props.label} takeFocus={props.takeFocus} layer={props.inLightbox ? LIGHTBOX_LAYER : 0} />
     );
   }
   return <FilePlayer {...props} />;
@@ -90,7 +90,7 @@ function ReportFailure({ onFail }: { onFail: () => void }) {
  * the player handles stop at the player, so a lightbox around it does not also act on them; the
  * lightbox's own buttons move between items.
  */
-function FilePlayer({ media, scrub = false, inLightbox = false, takeFocus = false }: VideoPlayerProps) {
+function FilePlayer({ media, label = UI.viewers.video.videoFallback, scrub = false, inLightbox = false, takeFocus = false }: VideoPlayerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const playRef = useRef<HTMLButtonElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
@@ -211,7 +211,7 @@ function FilePlayer({ media, scrub = false, inLightbox = false, takeFocus = fals
   const player = (
     <div ref={rootRef} onKeyDown={onKeyDown} className={motionOk ? 'mm-motion' : undefined} style={MOTION_STYLE}>
       <ViewerFrame
-        label={UI.viewers.video.videoFallback}
+        label={label}
         kind={UI.viewers.kind.video}
         aspect={aspectOf(media, 16 / 9)}
         caption={media.caption}

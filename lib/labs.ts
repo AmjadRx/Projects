@@ -5,18 +5,33 @@
 import { shownEvidence } from './evidence';
 import { fold, slugOf, type LabGroup, type LabRow } from './labFilter';
 import type { LinkResolver } from './links';
-import { TERM } from './lint';
 import { COURSE_DOMAINS } from './schema';
 import { UI } from './strings';
 import type { Project } from './types';
 
 /** The seasons of a calendar year, in order. */
-const SEASONS = ['winter', 'spring', 'summer', 'fall'];
+const SEASONS = ['Winter', 'Spring', 'Summer', 'Fall'];
+
+/** A season and a year, however they are spaced and cased; null for a term written any other way. */
+function seasonOf(term: string): { season: number; year: string } | null {
+  const [, name, year] = /^(winter|spring|summer|fall)-(\d{4})$/.exec(slugOf(term)) ?? [];
+  return name ? { season: SEASONS.findIndex((season) => season.toLowerCase() === name), year } : null;
+}
 
 /** A term as a number that grows with time; a term that is no season and year comes before them all. */
 export function termRank(term: string): number {
-  const [, season, year] = TERM.exec(term.trim()) ?? [];
-  return season ? Number(year) * SEASONS.length + SEASONS.indexOf(season.toLowerCase()) : 0;
+  const at = seasonOf(term);
+  return at ? Number(at.year) * SEASONS.length + at.season : 0;
+}
+
+/**
+ * An entry's title beside its course's code: the page's title, without the code when it starts with
+ * it ("CENG 43L: Strength of Materials"). Two entries of one course keep their own titles.
+ */
+export function entryTitle(page: Pick<Project, 'title' | 'course'>): string {
+  const title = page.title.trim();
+  const lead = `${page.course?.code.trim()}:`;
+  return title.startsWith(lead) ? title.slice(lead.length).trim() || title : title;
 }
 
 /** Lab and coursework pages as the register lists them: by group, the newest term first, then by `order`. */
@@ -27,9 +42,9 @@ export function inRegisterOrder(pages: readonly Project[]): Project[] {
 }
 
 /**
- * The register's rows under their groups, for pages in register order. The text filter searches what
- * a visitor finds on the entry's page: the course, its tools, the pitch, the highlights, and the
- * titles of the evidence.
+ * The register's rows under their groups, for pages in register order. The text filter searches the
+ * discipline and what a visitor finds on the entry's page: the course, its tools, the pitch, the
+ * highlights, and the titles of the evidence.
  */
 export function labGroups(labs: readonly Project[], resolveLink: LinkResolver): LabGroup[] {
   const groups: LabGroup[] = [];
@@ -41,7 +56,7 @@ export function labGroups(labs: readonly Project[], resolveLink: LinkResolver): 
     const row: LabRow = {
       href: `/projects/${page.slug}`,
       code: code.trim(),
-      title: title.trim(),
+      title: entryTitle(page),
       term: term.trim(),
       line: page.pitch.trim(),
       evidence: evidence.length > 0 ? UI.labs.evidenceCount(evidence.length) : '',
@@ -58,12 +73,13 @@ export function labGroups(labs: readonly Project[], resolveLink: LinkResolver): 
 export function labTerms(labs: readonly Project[]): { key: string; label: string; count: number }[] {
   const terms = new Map<string, { key: string; label: string; count: number }>();
   for (const page of labs) {
-    const label = page.course?.term.trim() ?? '';
-    const key = slugOf(label);
+    const term = page.course?.term.trim() ?? '';
+    const key = slugOf(term);
     if (key === '') continue;
     const known = terms.get(key);
+    const at = seasonOf(term);
     if (known) known.count += 1;
-    else terms.set(key, { key, label, count: 1 });
+    else terms.set(key, { key, label: at ? `${SEASONS[at.season]} ${at.year}` : term, count: 1 });
   }
   return [...terms.values()].sort((a, b) => termRank(b.label) - termRank(a.label) || a.label.localeCompare(b.label, 'en'));
 }

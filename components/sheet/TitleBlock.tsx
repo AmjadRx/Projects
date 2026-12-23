@@ -6,6 +6,32 @@ import { cn } from '@/lib/utils';
 import MaturityScale from './MaturityScale';
 import TextLink from './TextLink';
 
+/** The LINKS cell of a title block, a project's or a lab entry's: a link that leads nowhere public prints as its words. */
+export function LinksCell({ links, resolveLink }: { links: Project['links']; resolveLink: LinkResolver }) {
+  const shown = links.filter((link) => hasText(link.label)).map((link) => ({ label: link.label, target: resolveLink(link.url) }));
+  if (shown.length === 0) return null;
+  return (
+    <div className="ar-tb__cell ar-tb__cell--links ar-tb__cell--wide">
+      <dt>{UI.titleBlock.links}</dt>
+      <dd>
+        <ul className="ar-tb__links">
+          {shown.map(({ label, target }, i) => (
+            <li key={`${label}-${i}`}>
+              {target ? (
+                <TextLink href={target.href} variant="standalone" external={target.external}>
+                  {label}
+                </TextLink>
+              ) : (
+                <span className="ar-tb__text">{label}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  );
+}
+
 /**
  * The title block (bundle TitleBlock, bundle.css 14; DESIGN_DIRECTION.md 5.1): the table in the
  * corner of a drawing. PROJECT, SHEET, ROLE, DATES, STATUS, REV, MATURITY, and LINKS, in B612 Mono
@@ -42,9 +68,6 @@ export default function TitleBlock({
   rail?: boolean;
   className?: string;
 }) {
-  const links = project.links
-    .filter((link) => hasText(link.label))
-    .map((link) => ({ label: link.label, target: resolveLink(link.url) }));
   const maturity = project.maturity && hasText(project.maturity.label) ? project.maturity : null;
 
   return (
@@ -91,26 +114,7 @@ export default function TitleBlock({
           </dd>
         </div>
       ) : null}
-      {links.length > 0 ? (
-        <div className="ar-tb__cell ar-tb__cell--links ar-tb__cell--wide">
-          <dt>{UI.titleBlock.links}</dt>
-          <dd>
-            <ul className="ar-tb__links">
-              {links.map(({ label, target }, i) => (
-                <li key={`${label}-${i}`}>
-                  {target ? (
-                    <TextLink href={target.href} variant="standalone" external={target.external}>
-                      {label}
-                    </TextLink>
-                  ) : (
-                    <span className="ar-tb__text">{label}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-      ) : null}
+      <LinksCell links={project.links} resolveLink={resolveLink} />
     </dl>
   );
 }

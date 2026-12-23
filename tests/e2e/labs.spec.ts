@@ -6,6 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { slugOf } from '../../lib/labFilter';
+import { pageKind } from '../../lib/schema';
 import { UI } from '../../lib/strings';
 import { expect, test } from './support/fixtures';
 import { open } from './support/page';
@@ -67,7 +68,7 @@ test.describe('the register', () => {
       await expect(terms(other).getByRole('button', { name: course.term })).toHaveAttribute('aria-pressed', 'true');
     });
 
-    test('comes back filtered with the Back button, and whole from the nav', async ({ page }) => {
+    test('comes back filtered with the Back button, to the row that was opened, and whole from the nav', async ({ page }) => {
       await open(page, '/labs');
       await field(page).fill(course.code);
       await rows(page).click();
@@ -75,6 +76,8 @@ test.describe('the register', () => {
       await page.goBack();
       await expect(rows(page)).toHaveCount(1);
       await expect(field(page)).toHaveValue(course.code);
+      await expect(rows(page)).toBeFocused();
+      await expect(rows(page)).toBeInViewport();
       await page.getByRole('navigation', { name: UI.site.primaryNav }).getByRole('link', { name: 'Labs', exact: true }).click();
       await expect(rows(page)).toHaveCount(labs.length);
       await expect(field(page)).toHaveValue('');
@@ -140,6 +143,28 @@ test.describe('the register', () => {
     });
   });
 
+  for (const width of [PHONE, DESKTOP]) {
+    test.describe(`a filtered address, ${width} px`, () => {
+      test.use(device(width));
+
+      test('opens on its own rows, and nothing on the page moves', async ({ page }) => {
+        // Every layout shift from the first paint on, as the browser scores it.
+        await page.addInitScript(() => {
+          const shifts: number[] = [];
+          Object.assign(window, { shifts });
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) shifts.push((entry as unknown as { value: number }).value);
+          }).observe({ type: 'layout-shift', buffered: true });
+        });
+        await open(page, `/labs?term=${slugOf(course.term)}`);
+        await expect(rows(page)).toHaveCount(ofTerm.length);
+        await expect(page.locator('.lb-reg')).toBeVisible();
+        const moved = await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0));
+        expect(moved).toBeLessThan(0.02);
+      });
+    });
+  }
+
   test.describe('390 px', () => {
     test.use(device(PHONE));
 
@@ -164,6 +189,34 @@ test.describe('the register', () => {
       }
     });
   });
+});
+
+test('the kinds over the projects filter the cards with the domains, one at a time', async ({ page }) => {
+  const of = (kind: string) => projects.filter((project) => pageKind(project) === kind);
+  const competitions = of('competition');
+  test.skip(competitions.length === 0, 'no page is a competition');
+  await page.setViewportSize({ width: DESKTOP, height: 900 });
+  await open(page, '/projects');
+  const kinds = page.getByRole('group', { name: UI.projects.kindLabel });
+  const cards = page.locator('.pj-cards .ar-card');
+  const count = (n: number) => expect(page.locator('main')).toContainText(UI.projects.countWithCompetitions(n, projects.length));
+  await kinds.getByRole('button', { name: /^Competitions/ }).click();
+  await expect(cards).toHaveCount(competitions.length);
+  await count(competitions.length);
+  for (const { slug } of competitions) await expect(page.locator(`.pj-cards a[href="/projects/${slug}"]`)).toHaveCount(1);
+  await kinds.getByRole('button', { name: /^Projects/ }).click();
+  await expect(cards).toHaveCount(of('project').length);
+  // A domain that only a competition has leaves no project.
+  const domains = (list: typeof projects) => new Set(list.flatMap((project) => project.domain.toLowerCase().split(',').map((domain) => domain.trim())));
+  const only = [...domains(competitions)].find((domain) => !domains(of('project')).has(domain));
+  if (only) {
+    await page.getByRole('group', { name: UI.projects.filterLabel }).getByRole('button', { name: new RegExp(`^${only}`, 'i') }).click();
+    await expect(cards).toHaveCount(0);
+    await expect(page.locator('main')).toContainText(UI.projects.none);
+    await page.getByRole('group', { name: UI.projects.filterLabel }).getByRole('button', { name: /^All/ }).click();
+  }
+  await kinds.getByRole('button', { name: /^Projects/ }).click();
+  await expect(cards).toHaveCount(projects.length);
 });
 
 test('the nav marks Labs on the register and on its entries', async ({ page }) => {

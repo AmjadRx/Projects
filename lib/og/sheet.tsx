@@ -401,12 +401,13 @@ function projectRows(card: ProjectCard, width: number, level: number): Row[] {
 /** A lab or coursework page's title block, as components/sheet/CourseBlock.tsx lays it out. */
 function courseRows(card: CourseCard, width: number, level: number): Row[] {
   const values = from(VALUE_SIZES, level);
+  const code = Math.floor(width / 2);
   const rows: Row[] = [
+    [{ label: UI.labs.course, width, value: cellValue(card.course, width, from(LEAD_SIZES, level)) }],
     [
-      { label: UI.labs.course, width: width - REV_CELL, value: cellValue(card.course, width - REV_CELL, from(LEAD_SIZES, level)) },
-      { label: UI.labs.code, width: REV_CELL, value: cellValue(card.code, REV_CELL, values) },
+      { label: UI.labs.code, width: code, value: cellValue(card.code, code, values) },
+      { label: UI.labs.term, width: width - code, value: cellValue(card.term, width - code, values) },
     ],
-    [{ label: UI.labs.term, width, value: cellValue(card.term, width, values) }],
   ];
   if (card.tools) rows.push([{ label: UI.labs.tools, width, value: cellValue(card.tools, width, values) }]);
   return rows;

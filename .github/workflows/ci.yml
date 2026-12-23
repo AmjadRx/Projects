@@ -125,7 +125,7 @@ jobs:
           retention-days: 1
 
   build-tests:
-    name: Build tests (fidelity and hiding, two full builds)
+    name: Build tests (fidelity, hiding, and every kind of evidence, three full builds)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -153,6 +153,10 @@ jobs:
         # Each test runs `next build` itself, into a folder of its own, and none runs npm run build:
         # no secret is needed here. The content check and the build-output checks run in the build job.
         run: npm run test:build
+      - name: End-to-end tests on every kind of evidence
+        # A third build, from a copy of content/ that also holds what the site does not show today
+        # (tests/e2e/every-kind.mjs), driven in the runner's Google Chrome. No secret here either.
+        run: npm run test:e2e:kinds
 
   lighthouse:
     name: Lighthouse (${{ matrix.form-factor }}, ${{ matrix.theme }})

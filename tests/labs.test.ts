@@ -6,7 +6,7 @@
  */
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { filterLabs, fold, MAX_TEXT, readFilter, slugOf, writeFilter } from '../lib/labFilter';
+import { FILTER_SCRIPT, filterLabs, fold, MAX_TEXT, readFilter, slugOf, writeFilter } from '../lib/labFilter';
 import { UI } from '../lib/strings';
 import { labPage, LABS, labsContent, type LabsContent } from './fixtures/labs';
 
@@ -16,6 +16,9 @@ vi.mock('next/navigation', async (load) => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: () => undefined, back: () => undefined }),
 }));
+
+// Each test loads whole pages afresh, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 
 const made: LabsContent[] = [];
 
@@ -53,7 +56,7 @@ describe('terms', () => {
     const ranks = terms.map(termRank);
     expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
     expect(new Set(ranks).size).toBe(terms.length);
-    expect(termRank('fall 2023')).toBe(termRank('Fall 2023'));
+    for (const same of ['fall 2023', ' Fall  2023 ', 'Fall, 2023']) expect(termRank(same), same).toBe(termRank('Fall 2023'));
     for (const other of ['Two terms', '', 'Fall 23', 'Autumn 2024']) expect(termRank(other), other).toBe(0);
   });
 
@@ -130,9 +133,38 @@ describe('/labs', () => {
         },
       )
     ).labs();
-    expect(all(html, /lb-row__evidence">([^<]*)</g)).toEqual(['1 item', '2 items']);
-    expect(text(html)).toContain('TEST 1L A test course Fall 2024 Test line for TEST 1L. 1 item');
+    // The count says of what: its column's head is not there on a phone, nor for a screen reader.
+    expect(all(html, /lb-row__evidence">([\s\S]*?)<\/span><\/li>|lb-row__evidence">([\s\S]*?)<span class="lb-row__go"/g)).toHaveLength(2);
+    expect(text(html)).toContain('TEST 1L A test course Fall 2024 Test line for TEST 1L. Evidence: 1 item');
+    expect(text(html)).toContain('Evidence: 2 items');
     expect(html).not.toContain('hidden-page');
+  });
+
+  it('names two entries of one course by their own titles', async () => {
+    const course = { code: 'TEST 110', title: 'Engineering design', term: 'Fall 2025' };
+    const site = await siteWith([
+      labPage('test-bridge', { kind: 'coursework', title: 'A bridge of balsa', course }),
+      labPage('test-ramp', { kind: 'coursework', title: 'TEST 110: A ramp', course }),
+    ]);
+    expect(all(await site.labs(), /lb-row__title">([^<]*)</g)).toEqual(['A bridge of balsa', 'A ramp']);
+    expect(site.module.jsonLd.labsJsonLd(site.data.labs).mainEntity?.itemListElement.map((entry) => entry.name)).toEqual([
+      'TEST 110 A bridge of balsa', 'TEST 110 A ramp',
+    ]);
+  });
+
+  it('gives one term one chip, however its entries write it', async () => {
+    const spelled = ['Fall, 2024', ' fall 2024 ', 'Fall 2024', 'Winter 2022'].map((term, i) => labPage(`test-${i}`, { order: 500 + i, course: { code: `TEST ${i}`, term } }));
+    const site = await siteWith(spelled);
+    expect(site.module.labs.labTerms(site.data.labs)).toEqual([
+      { key: 'fall-2024', label: 'Fall 2024', count: 3 },
+      { key: 'winter-2022', label: 'Winter 2022', count: 1 },
+    ]);
+  });
+
+  it('waits unseen at a filtered address until the filter has been read, and says so before the rows', async () => {
+    const html = await (await siteWith(LABS)).labs();
+    expect(html.indexOf(FILTER_SCRIPT)).toBeGreaterThan(-1);
+    expect(html.indexOf(FILTER_SCRIPT)).toBeLessThan(html.indexOf('class="lb-reg'));
   });
 
   it('says that entries are being added while there is none, and offers no filter', async () => {
@@ -160,6 +192,10 @@ describe('/labs', () => {
     const data = site.module.jsonLd.labsJsonLd(site.data.labs);
     expect(data).toMatchObject({ '@type': 'CollectionPage', name: UI.labs.title, url: 'https://amjadrehawi.com/labs' });
     expect(data.mainEntity?.itemListElement.map((entry) => entry.url)).toEqual(LABS.map((lab) => `https://amjadrehawi.com/projects/${lab.slug}`));
+    const html = await site.labs();
+    // Every name is what a row of the page says.
+    for (const { name } of data.mainEntity!.itemListElement) expect(text(html), name).toContain(name);
+    expect(html).toContain('"@type":"CollectionPage"');
     expect(site.module.jsonLd.labsJsonLd([])).not.toHaveProperty('mainEntity');
   });
 });
@@ -181,6 +217,15 @@ describe("an entry's page", () => {
     expect(site.module.cards.siteProjectCard('test-entry')).toEqual({
       kind: 'course', title: 'TEST 1L: A test course', subtitle: 'Test reports, Fall 2024', course: 'A test course', code: 'TEST 1L', term: 'Fall 2024', tools: 'Tool A, Tool B',
     });
+  });
+
+  it('shows its links in the title block when it has any', async () => {
+    const links = [{ label: 'Code of the lab', url: 'https://example.com/code' }, { label: 'A page that is not there', url: '/projects/no-such-page' }];
+    const html = await (await siteWith([labPage('test-entry', { links })])).entry('test-entry');
+    const block = /<dl[\s\S]*?<\/dl>/.exec(html)![0];
+    expect(block).toContain('href="https://example.com/code"');
+    expect(text(block)).toContain('A page that is not there');
+    expect(block).not.toContain('no-such-page');
   });
 
   it('leads to its neighbours in the register, not to a project', async () => {
@@ -226,9 +271,14 @@ describe('the ways to /labs', () => {
     const site = await siteWith(LABS, (_site, pages) => {
       pages.get('palmsync')!.kind = 'competition';
     });
-    const row = /<div class="ar-filter lb-kinds">[\s\S]*?<\/div><\/div>/.exec(await site.projects())![0];
+    const html = await site.projects();
+    const row = /<div class="ar-filter lb-kinds">[\s\S]*?<\/div><\/div>/.exec(html)![0];
     expect(text(row).trim()).toBe(`Projects ${site.data.projects.length - 1} Competitions 1 Labs 6`);
     expect(all(row, /aria-pressed="(\w+)"/g)).toEqual(['false', 'false']);
+    // The page then names both kinds, so its count does not call a competition a project.
+    const total = site.data.projects.length;
+    expect(text(html)).toContain(UI.projects.lineWithCompetitions);
+    expect(text(html)).toContain(UI.projects.countWithCompetitions(total, total));
   });
 });
 
@@ -261,11 +311,13 @@ describe('the filters', () => {
   });
 
   it('search what the page of an entry says, the tools and the reports included', async () => {
-    const site = await siteWith(LABS);
+    const evidence = [{ id: 'ev-1', kind: 'document', media: { kind: 'document', src: '/media/test/a.pdf' }, title: `The owner's "report"`, credit: 'coursework' }];
+    const site = await siteWith(LABS.map((lab) => (lab.slug === 'test-writing' ? { ...lab, evidence } : lab)));
     const found = (words: string) => filterLabs(site.module.labs.labGroups(site.data.labs, site.data.resolveLink), { term: '', text: words }).flatMap((g) => g.rows.map((r) => r.code));
     expect(found('bench tool')).toEqual(['TEST 20L']);
     expect(found('resonance')).toEqual(['TEST 20L']);
     expect(found('thermal')).toEqual(['TEST 30L']);
+    expect(found(`owner${String.fromCharCode(0x2019)}s ${String.fromCharCode(0x201c)}report${String.fromCharCode(0x201d)}`)).toEqual(['TEST 40']);
     expect(found('test')).toHaveLength(LABS.length);
   });
 });

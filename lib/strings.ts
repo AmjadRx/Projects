@@ -99,8 +99,11 @@ export const UI = {
     /** The chips over the domain filter: the kinds of page on the index, and the way to /labs. */
     kindLabel: 'Filter by kind',
     kinds: { project: 'Projects', competition: 'Competitions', lab: 'Labs' },
+    /** The same two lines once the index holds competitions too. */
+    lineWithCompetitions: 'Every project and competition in sheet order. Filter by kind or domain.',
+    countWithCompetitions: (shown: number, total: number) => `${shown} of ${total} projects and competitions`,
     /** The filters together leave no card. */
-    none: 'No project matches both filters.',
+    none: 'Nothing matches both filters.',
   },
   /** The Evidence section of a page (ARCHITECTURE_R4.md 4.4): its groups, the credit chips, and the links. */
   evidence: {
@@ -117,9 +120,10 @@ export const UI = {
     credits: { own: 'Own work', team: 'Team work', issued: 'Issued', coursework: 'Coursework', 'team-coursework': 'Team coursework' },
     /** Opens a document's reader on the page; the title follows for screen readers. */
     read: 'Read',
-    /** Opens the file itself; the title and "opens in a new tab" follow for screen readers. */
+    /** Opens the file itself; its title and what will happen follow for screen readers. */
     openFile: 'Open file',
     newTab: 'opens in a new tab',
+    downloads: 'downloads the file',
     openLink: 'Open link',
   },
   /** The public feed as Markdown, /portfolio.md (ARCHITECTURE_R4.md 7). */
@@ -154,6 +158,7 @@ export const UI = {
     clear: 'Clear the filters',
     /** The register's column heads, and the cells of an entry's title block. */
     code: 'Code',
+    entryTitle: 'Title',
     course: 'Course',
     term: 'Term',
     tools: 'Tools',
@@ -215,7 +220,7 @@ export const UI = {
     noProof: 'No project page',
     education: 'Education',
     honors: 'Honors',
-    /** Opens an honors entry's pictures, by what their own words call them; the honor follows for screen readers. */
+    /** Opens an honors entry's evidence, by what its own words call it; the honor follows for screen readers. */
     viewCertificate: (n: number) => (n === 1 ? 'View certificate' : 'View certificates'),
     viewPicture: (n: number) => (n === 1 ? 'View picture' : 'View pictures'),
     viewEvidence: 'View evidence',

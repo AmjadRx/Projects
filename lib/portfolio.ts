@@ -1,8 +1,9 @@
 /**
  * The public feed (ARCHITECTURE_R4.md 7): what a visitor can see on the site, for other tools to read,
  * as /portfolio.json and as plain Markdown at /portfolio.md. It is built with the site from the visible
- * content only (lib/site.ts siteData). docs/ARCHITECTURE.md documents the shape; `PortfolioSchema` is
- * its contract, and a build whose feed does not fit it fails.
+ * content only (lib/site.ts siteData); a page's tags are the one thing here that no page prints.
+ * docs/ARCHITECTURE.md documents the shape; `PortfolioSchema` is its contract, and a build whose feed
+ * does not fit it fails.
  *
  * The feed carries no email address and no phone number: a link to one is left out, and so is any
  * text that holds one, wherever the owner wrote it.
@@ -58,7 +59,8 @@ export type Portfolio = z.output<typeof PortfolioSchema>;
 type FeedItem = z.output<typeof FeedItemSchema>;
 type FeedEvidence = FeedItem['evidence'][number];
 
-const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+/** An email address, in text or in an address. "12V@2.5A" and "medium.com/@name" are not one. */
+const EMAIL = /[^\s@/?#=&:]+@[^\s@/?#&]+\.\p{L}{2,}/u;
 const digits = (text: string) => text.replace(/\D/g, '');
 
 /** Gives back a text, trimmed, or undefined when it is empty or holds an email address or a phone number. */
@@ -106,22 +108,24 @@ export function buildPortfolio(data: Pick<SiteData, 'site' | 'projects' | 'labs'
 
   const evidenceEntry = (item: EvidenceItem): FeedEvidence[] => {
     const title = safe(item.title);
-    const address = item.kind === 'repo' || item.kind === 'link' ? resolveLink(item.url)?.href : item.media.src.trim();
+    const address = safe(item.kind === 'repo' || item.kind === 'link' ? resolveLink(item.url)?.href : item.media.src);
     return title && address ? [{ title, kind: item.kind, url: absoluteUrl(address) }] : [];
   };
   const page = (entry: Project) => ({
     id: entry.slug,
     title: entry.title,
     summary: entry.pitch,
-    dates: entry.timeframe,
+    // An entry of /labs shows its course's term in place of its dates.
+    dates: entry.course?.term ?? entry.timeframe,
     tags: entry.tags,
     url: `/projects/${entry.slug}`,
     evidence: shownEvidence(entry, resolveLink).flatMap(evidenceEntry),
   });
   const certificates = (honor: Honor): FeedEvidence[] =>
     (honor.evidence ?? []).flatMap((media) => {
-      const title = safe(media.caption) ?? safe(media.alt);
-      return title && hasText(media.src) ? [{ title, kind: media.kind === 'embed' ? 'video' : media.kind, url: absoluteUrl(media.src.trim()) }] : [];
+      const title = safe(media.caption) ?? safe(media.alt) ?? safe(honor.title);
+      const address = safe(media.src);
+      return title && address ? [{ title, kind: media.kind === 'embed' ? 'video' : media.kind, url: absoluteUrl(address) }] : [];
     });
   /** Two fields that name one thing: "Application Engineer Intern, STMicroelectronics". */
   const both = (a: string, b: string) => [a, b].filter(hasText).map((part) => part.trim()).join(', ');
@@ -130,7 +134,9 @@ export function buildPortfolio(data: Pick<SiteData, 'site' | 'projects' | 'labs'
   for (const place of ['nav', 'footer', 'contact'] as const) {
     for (const link of socialLinksFor(site, place)) {
       const label = safe(link.label);
-      if (label && /^https?:\/\//i.test(link.url.trim())) links.set(link.url.trim(), label);
+      const address = safe(link.url);
+      // The site prints a social link as it is written; one that is no address would stop the build here.
+      if (label && address && /^https?:\/\//i.test(address) && URL.canParse(address)) links.set(address, label);
     }
   }
   const [name, headline, focusLine] = [site.personal.name, site.personal.tagline, site.personal.focusLine].map(safe);
@@ -183,8 +189,15 @@ export function portfolio(): Portfolio {
   return buildPortfolio(siteData(), new Date().toISOString().slice(0, 10));
 }
 
-/** Text as Markdown that reads as itself. */
-const md = (text: string) => text.replace(/[\\`*_[\]<>]/g, '\\$&');
+/** Text as one line of Markdown that reads as itself, wherever a Markdown reader would see a mark. */
+const md = (text: string) =>
+  text
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[\\`*_[\]<>]|&(?=#?\w+;)/g, '\\$&')
+    .replace(/^[-+#=~]/, '\\$&')
+    .replace(/^(\d+)(?=[.)])/, '$1\\')
+    .replace(/(?<!\\)#$/, '\\#');
 
 /** The same feed as plain Markdown. */
 export function portfolioMarkdown(feed: Portfolio): string {

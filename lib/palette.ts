@@ -27,7 +27,7 @@ import type { Block, Project } from './types';
 
 /** One result: what it says, the line beside it, and where it goes. */
 export interface PaletteItem {
-  /** A page's nav label, a project's title, or "Project: Heading". */
+  /** A page's name (the nav's, or the heading of /labs), a project's title, or "Project: Heading". */
   label: string;
   /** "Page", "Sheet 2 of 12", an entry's term ("Fall 2024"), or "Section". */
   meta: string;
@@ -94,7 +94,8 @@ export function buildPaletteIndex(
   };
   const home = resolveLink(HOME);
   if (home && !nav.some((item) => item.href === home.href)) addPage(UI.site.home, home.href);
-  for (const item of nav) addPage(item.label, item.href);
+  // /labs goes by its own heading, which holds the nav's word for it and more to search by.
+  for (const item of nav) addPage(item.href === '/labs' ? UI.labs.title : item.label, item.href);
 
   const sectionItems: PaletteItem[] = [];
   /** A page's own item, or none when the page is not linked; its headings join the sections. */

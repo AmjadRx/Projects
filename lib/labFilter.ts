@@ -12,7 +12,7 @@ export interface LabRow {
   term: string;
   /** One line on what the entry shows. */
   line: string;
-  /** "4 items", or '' when the entry has no evidence yet. */
+  /** "4 items", or '' when the entry has no evidence yet. The register says "Evidence" before it. */
   evidence: string;
   /** Everything the text filter searches, folded. */
   words: string;
@@ -36,9 +36,14 @@ export const NO_FILTER: LabFilter = { term: '', text: '' };
 /** The most characters the text filter takes, in its field and from an address. */
 export const MAX_TEXT = 80;
 
-/** Text as the filter compares it: lower case, without accents. */
+/** Text as the filter compares it: lower case, without accents, and with straight quotes, since phones type curly ones. */
 export function fold(text: string): string {
-  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  return text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .toLowerCase();
 }
 
 /** Words as an address writes them: "Fall 2024" is "fall-2024". A term's key, and an id in the feed. */
@@ -55,6 +60,16 @@ export function filterLabs(groups: readonly LabGroup[], filter: LabFilter): LabG
     (filter.term === '' || slugOf(row.term) === filter.term) && words.every((word) => row.words.includes(word));
   return groups.map((group) => ({ ...group, rows: group.rows.filter(matches) })).filter((group) => group.rows.length > 0);
 }
+
+/**
+ * Runs in the page before the register is drawn (app/(site)/labs/page.tsx). The static HTML holds every
+ * row, and only the browser knows the address, so a filtered address would show the whole register
+ * first and then drop rows under the reader. While `<html data-lab-filter>` is set the register waits
+ * unseen (app/styles/labs.css); it takes the mark off once it has read the address, and so does the
+ * timer, in case the page's scripts never run.
+ */
+export const FILTER_MARK = 'data-lab-filter';
+export const FILTER_SCRIPT = `if(/[?&](?:term|q)=/.test(location.search)){var h=document.documentElement;h.setAttribute('${FILTER_MARK}','');setTimeout(function(){h.removeAttribute('${FILTER_MARK}')},3000)}`;
 
 /** The filter an address asks for. A term the register does not have is no filter. */
 export function readFilter(search: string, terms: readonly string[]): LabFilter {

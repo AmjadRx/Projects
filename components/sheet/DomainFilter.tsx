@@ -47,17 +47,23 @@ export function domainKeys(project: Pick<Project, 'domain'>): string[] {
   return [...new Set(projectDomains(project).map(domainKey).filter(Boolean))];
 }
 
+/** True once the projects index lists a competition: its words then name both kinds. */
+export function hasCompetitions(projects: Pick<Project, 'kind'>[]): boolean {
+  return projects.some((project) => pageKind(project) === 'competition');
+}
+
 /**
  * The domain filter's words and options for /projects (FilterBar's props, from lib/strings.ts), for
  * ProjectExplorer to draw above the cards.
  */
-export function domainFilter(projects: Pick<Project, 'domain'>[]): FilterWords {
+export function domainFilter(projects: Pick<Project, 'domain' | 'kind'>[]): FilterWords {
   const total = projects.length;
+  const count = hasCompetitions(projects) ? UI.projects.countWithCompetitions : UI.projects.count;
   return {
     label: UI.projects.filterLabel,
     all: { label: UI.projects.filterAll, count: total },
     options: domainOptions(projects),
-    results: Array.from({ length: total + 1 }, (_, n) => UI.projects.count(n, total)),
+    results: Array.from({ length: total + 1 }, (_, n) => count(n, total)),
   };
 }
 

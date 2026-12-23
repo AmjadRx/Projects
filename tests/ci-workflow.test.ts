@@ -172,13 +172,13 @@ describe('what each job runs', () => {
     expect(scripts.lighthouse).toBe('node scripts/lighthouse-ci.mjs');
   });
 
-  it('build-tests: the whole history, the files prebuild makes, then the two build tests', () => {
+  it('build-tests: the whole history, the files prebuild makes, then the build tests', () => {
     const checkout = jobs['build-tests'].steps.find((s) => s.uses?.startsWith('actions/checkout@'));
     expect(checkout?.with?.['fetch-depth']).toBe(0);
     expect(runs('build-tests').filter((run) => /^(npm|node)/.test(run))).toEqual([
       'npm ci',
       'node scripts/copy-vendor.mjs && node scripts/content-dates.mjs',
-      'npm run test:build',
+      'npm run test:build', 'npm run test:e2e:kinds',
     ]);
     const scripts = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts as Record<string, string>;
     expect(scripts.prebuild).toContain('node scripts/copy-vendor.mjs && node scripts/content-dates.mjs');
@@ -225,6 +225,12 @@ describe('what each job runs', () => {
     expect(tests?.env).toEqual({ E2E_REUSE_BUILD: '1', E2E_DIST_DIR: '.next' });
     const upload = jobs.e2e.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'));
     expect(upload?.if).toBe('${{ failure() }}');
+  });
+
+  it('build-tests: the kinds of evidence the site does not hold are tested on a build of their own', () => {
+    expect(step('build-tests', 'End-to-end tests on every kind of evidence')?.run).toBe('npm run test:e2e:kinds');
+    const { scripts } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    expect(scripts['test:e2e:kinds']).toBe('node tests/e2e/every-kind.mjs');
   });
 
   it.skipIf(!fs.existsSync(serveScript))('e2e: the suite\'s server reads the two names the job sets (once the suite is merged)', () => {
@@ -294,8 +300,8 @@ describe('secrets', () => {
     }
     for (const id of ['lighthouse', 'e2e', 'build-tests']) {
       const measuring = jobs[id].steps.filter((s) => /npm run (lighthouse|test:e2e|test:build)/.test(s.run ?? ''));
-      expect(measuring).toHaveLength(1);
-      expect(JSON.stringify(measuring[0].env ?? {})).not.toContain('secrets.');
+      expect(measuring).toHaveLength(id === 'build-tests' ? 2 : 1);
+      for (const s of measuring) expect(JSON.stringify(s.env ?? {})).not.toContain('secrets.');
     }
   });
 

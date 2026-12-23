@@ -23,16 +23,18 @@ const HEADSHOT_SIZES = '(min-width: 1024px) 384px, 240px';
 
 /**
  * The control that opens an honors entry's evidence. It says "certificate" only when the content's
- * own words for a picture do: an entry may hold a logo or a photo instead.
+ * own words do for every item: an entry may hold a logo or a photo instead.
  */
 function Certificate({ honor }: { honor: Honor }) {
   const items = (honor.evidence ?? []).map(resolveMedia).flatMap((media) => (media ? [withoutDownload(media)] : []));
   if (items.length === 0) return null;
-  const label = items.some((media) => /\bcertificate\b/i.test(`${media.alt} ${media.caption ?? ''}`))
-    ? UI.about.viewCertificate(items.length)
-    : items.every((media) => media.kind === 'image')
-      ? UI.about.viewPicture(items.length)
-      : UI.about.viewEvidence;
+  const certificates = items.filter((media) => /\bcertificate\b/i.test(`${media.alt} ${media.caption ?? ''}`)).length;
+  const label =
+    certificates === items.length
+      ? UI.about.viewCertificate(items.length)
+      : certificates === 0 && items.every((media) => media.kind === 'image')
+        ? UI.about.viewPicture(items.length)
+        : UI.about.viewEvidence;
   return <HonorEvidence items={items} label={label} honor={honor.title.trim()} />;
 }
 

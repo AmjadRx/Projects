@@ -28,7 +28,8 @@ describe('the index of the seed', () => {
     const { site } = siteData();
     expect(groupOf(index, 'Pages')).toEqual([
       { label: 'Home', meta: 'Page', href: '/' },
-      ...site.nav.map((item) => ({ label: item.label, meta: 'Page', href: item.href })),
+      // /labs goes by its own heading, so its other name finds it too.
+      ...site.nav.map((item) => ({ label: item.href === '/labs' ? 'Coursework and labs' : item.label, meta: 'Page', href: item.href })),
     ]);
     expect(index.pages).toEqual(site.nav.map((item) => item.label));
     expect(index.pages).toEqual(['Projects', 'Labs', 'About', 'Experience', 'Build log', 'Contact']);
@@ -194,7 +195,7 @@ describe('the index of a site with a hidden project', () => {
   });
 
   it('drops the nav item that leads to it, and keeps the empty heading out', () => {
-    expect(groupOf(index, 'Pages').map((p) => p.label)).toEqual(['Home', 'Projects', 'Labs', 'About', 'Experience', 'Build log', 'Contact']);
+    expect(groupOf(index, 'Pages').map((p) => p.label)).toEqual(['Home', 'Projects', 'Coursework and labs', 'About', 'Experience', 'Build log', 'Contact']);
     expect(index.pages).not.toContain('Fixture nav item');
     expect(served).not.toContain('fx-empty-heading');
   });

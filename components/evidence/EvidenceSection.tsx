@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Icon from '@/components/sheet/Icon';
 import TextLink from '@/components/sheet/TextLink';
@@ -24,13 +24,17 @@ const MEDIA_KINDS = new Set<EvidenceItem['kind']>(['image', 'model', 'video']);
 /** A picture's width as drawn: two across the page's column of eight from 768 px. */
 const PICTURE_SIZES = '(min-width: 1344px) 384px, (min-width: 1024px) 32vw, (min-width: 768px) 46vw, calc( 100vw - 40px)';
 
-/** Opens the file itself in a new tab. It needs no script. */
+/** The files a browser shows in a tab of its own. It downloads any other. */
+const SHOWN_IN_A_TAB = new Set(['pdf', 'txt', 'webp', 'png', 'jpg', 'jpeg', 'gif', 'avif', 'svg', 'mp4', 'webm']);
+
+/** Opens the file itself, in a new tab when the browser can show it. It needs no script. */
 function OpenFile({ file, title }: { file: ResolvedFile; title: string }) {
+  const inTab = SHOWN_IN_A_TAB.has(file.ext);
   return (
-    <a href={file.src} target="_blank" rel="noopener noreferrer" className="ar-link ar-link--standalone">
+    <a href={file.src} target={inTab ? '_blank' : undefined} rel="noopener noreferrer" className="ar-link ar-link--standalone">
       <span className="ar-link__text">{UI.evidence.openFile}</span>
-      <span className="ar-sr">{` ${title}, ${UI.evidence.newTab}`}</span>
-      <Icon icon={ArrowUpRight} size={16} />
+      <span className="ar-sr">{` ${title}, ${inTab ? UI.evidence.newTab : UI.evidence.downloads}`}</span>
+      <Icon icon={inTab ? ArrowUpRight : Download} size={16} />
     </a>
   );
 }
@@ -53,7 +57,10 @@ function Actions({ children }: { children: ReactNode }) {
   return <div className="ev-item__actions">{children}</div>;
 }
 
-/** What opens an item, by its kind: the site's own viewer, reader, file row, or card. */
+/**
+ * What opens an item, by its kind: the site's own viewer, reader, or card. A file has its links alone:
+ * the site's file row (components/viewers/file/) exists to offer a download, which evidence may not.
+ */
 function Viewer({ item, resolveLink }: { item: EvidenceItem; resolveLink: LinkResolver }) {
   switch (item.kind) {
     case 'repo':
@@ -80,23 +87,24 @@ function Viewer({ item, resolveLink }: { item: EvidenceItem; resolveLink: LinkRe
       const media = resolveMedia(item.media);
       if (!media) return null;
       // The item's own links offer the file, so no viewer offers it a second time.
-      const shown = { ...withoutDownload(media), caption: hasText(item.caption) ? item.caption.trim() : item.title.trim() };
+      const title = item.title.trim();
+      const shown = { ...withoutDownload(media), caption: [item.caption, media.caption].find(hasText)?.trim() ?? title };
       if (item.kind === 'document') {
         const docType = documentTypeOf(media.file.src);
         const links = <FileLinks item={item} file={media.file} />;
         if (!docType) return <Actions>{links}</Actions>;
         return (
-          <ReadDocument media={withoutDownload(media)} title={item.title.trim()} docType={docType}>
+          <ReadDocument media={withoutDownload(media)} title={title} docType={docType}>
             {links}
           </ReadDocument>
         );
       }
       return (
         <div className="ev-item__viewer">
-          {item.kind === 'image' ? <ImageZoom media={shown} fit="contain" aspect={4 / 3} sizes={PICTURE_SIZES} /> : null}
-          {item.kind === 'model' ? <ModelViewer media={shown} views={['realistic', 'blueprint', 'thermal']} explode callouts={[]} /> : null}
-          {item.kind === 'video' ? <VideoPlayer media={shown} /> : null}
-          {item.download && media.file.downloadHref ? <DownloadLink file={media.file} /> : null}
+          {item.kind === 'image' ? <ImageZoom media={shown} label={title} fit="contain" aspect={4 / 3} sizes={PICTURE_SIZES} /> : null}
+          {item.kind === 'model' ? <ModelViewer media={shown} label={title} views={['realistic', 'blueprint', 'thermal']} explode callouts={[]} /> : null}
+          {item.kind === 'video' ? <VideoPlayer media={shown} label={title} /> : null}
+          {item.download && media.file.downloadHref && media.kind !== 'embed' ? <DownloadLink file={media.file} /> : null}
         </div>
       );
     }

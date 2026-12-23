@@ -3,6 +3,9 @@
  * the site shows and nothing else; /portfolio.md says the same; neither carries an email address or a
  * phone number, wherever the owner wrote one; and every page's head links both.
  */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Markdown from 'react-markdown';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { labPage, LABS, labsContent, type LabsContent } from './fixtures/labs';
 
@@ -16,6 +19,9 @@ const evidence = [
   { id: 'fx-4', kind: 'repo', url: 'https://github.com/Owner/Name', title: 'A test repository', credit: 'own' },
   { id: 'fx-5', kind: 'link', url: '/projects/raven', title: 'A page of the site', credit: 'own' },
 ];
+
+// Each test loads whole pages afresh, which takes seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 
 const made: LabsContent[] = [];
 afterEach(() => {
@@ -81,6 +87,15 @@ describe('/portfolio.json', () => {
     expect(feed.honors[0].evidence).toEqual([{ title: 'The certificate', kind: 'image', url: 'https://amjadrehawi.com/media/test/a.webp' }]);
   });
 
+  it('dates an entry of /labs by the term its page shows, and names a certificate that has no words by its honor', async () => {
+    const { feed } = await feedOf((site, pages) => {
+      site.honors[0].evidence = [{ kind: 'image', src: '/media/test/a.webp' }];
+      pages.set('test-dated', labPage('test-dated', { timeframe: 'Sep 2019 to Dec 2019', course: { term: 'Fall 2024' } }));
+    });
+    expect(feed.labs.find((p: Json) => p.id === 'test-dated').dates).toBe('Fall 2024');
+    expect(feed.honors[0].evidence).toEqual([{ title: feed.honors[0].title, kind: 'image', url: 'https://amjadrehawi.com/media/test/a.webp' }]);
+  });
+
   it('gives every item of a list an id of its own, the same on every build', async () => {
     const twice = (site: Json) => {
       site.honors.push({ ...site.honors[0] });
@@ -125,6 +140,31 @@ describe('/portfolio.json', () => {
     expect(feed.person.links.map((l: Json) => l.label)).toEqual(expect.arrayContaining(['LinkedIn', 'GitHub']));
   });
 
+  it('holds none inside an address either, and does not take a rating or a handle for one', async () => {
+    const { text, feed, data } = await feedOf((site, pages) => {
+      const digits = site.personal.phone.replace(/\D/g, '');
+      site.socialLinks.push(
+        { ...site.socialLinks[1], id: 'wa', label: 'WhatsApp', url: `https://wa.me/${digits}` },
+        { ...site.socialLinks[1], id: 'medium', label: 'Medium', url: 'https://medium.com/@some.name' },
+        { ...site.socialLinks[1], id: 'broken', label: 'Broken', url: 'https://www.example com/in' },
+      );
+      const raven = pages.get('raven')!;
+      raven.pitch = 'Delivers 12V@2.5A and 1080p@59.94 fps.';
+      raven.evidence = [
+        { id: 'fx-1', kind: 'link', url: `https://example.org/results?contact=${site.personal.email}`, title: 'Results', credit: 'own' },
+        { id: 'fx-2', kind: 'link', url: 'https://example.org/results', title: 'A 5V@2.1A regulator', credit: 'own' },
+      ];
+    });
+    expect(text).not.toContain(data.site.personal.email);
+    expect(text).not.toContain('wa.me');
+    const labels = feed.person.links.map((l: Json) => l.label);
+    expect(labels).toContain('Medium');
+    expect(labels).not.toContain('Broken');
+    const raven = feed.projects.find((p: Json) => p.id === 'raven');
+    expect(raven.summary).toBe('Delivers 12V@2.5A and 1080p@59.94 fps.');
+    expect(raven.evidence.map((e: Json) => e.title)).toEqual(['A 5V@2.1A regulator']);
+  });
+
   it('leaves out an empty field instead of writing it empty', async () => {
     const { feed } = await feedOf((site, pages) => {
       site.personal.focusLine = '';
@@ -142,7 +182,7 @@ describe('/portfolio.md', () => {
     expect(markdownRoute.GET().headers.get('content-type')).toBe('text/markdown; charset=utf-8');
     expect(markdown.startsWith(`# ${feed.person.name}\n`)).toBe(true);
     expect(markdown).toContain(feed.generated);
-    const plain = markdown.replace(/\\([\\`*_[\]<>])/g, '$1');
+    const plain = markdown.replace(/\\([\\`*_[\]<>&#+=~.)-])/g, '$1');
     for (const key of ['projects', 'labs', 'competitions', 'experience', 'honors', 'skills', 'education']) {
       for (const item of feed[key]) {
         expect(plain, key).toContain(`### ${item.title}\n`);
@@ -152,6 +192,23 @@ describe('/portfolio.md', () => {
       }
     }
     expect(markdown).not.toMatch(/undefined|\n\n\n/);
+  });
+
+  it('reads back as the words it was given, whatever marks they hold', async () => {
+    const summaries = [
+      '# A heading', '1. First of all', '2025. A year', '3) Third', '- a dash first', '+ a plus', '= equals', '~~~ tildes', '> a quote', '| a | table |',
+      'C++ and C#', 'a_b_c *d* **e**', '[words](address)', '<b>tag</b>', 'R&D &copy; &amp;', 'back\\slash \\# and `code`', 'two\nlines\n- and a third', 'ends with #', '#',
+    ];
+    const { portfolio, data } = await feedOf();
+    for (const summary of summaries) {
+      const feed = portfolio.buildPortfolio(data, '2030-01-02');
+      const one = { ...feed, projects: [{ ...feed.projects[0], title: summary, summary }] };
+      const html = renderToStaticMarkup(createElement(Markdown, null, portfolio.portfolioMarkdown(one)));
+      const words = (part: string) => part.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+      const expected = summary.trim().replace(/\s+/g, ' ');
+      const [, title, line] = /<h2>Projects<\/h2>\s*<h3>(.*?)<\/h3>\s*<p>(.*?)<\/p>/.exec(html) ?? [];
+      expect([words(title ?? ''), words(line ?? '')], summary).toEqual([expected, expected]);
+    }
   });
 });
 

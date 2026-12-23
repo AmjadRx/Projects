@@ -292,15 +292,16 @@ export const CourseSchema = z.strictObject({
   tools: z.array(z.string()).optional(),
 });
 
-export const EVIDENCE_KINDS = ['image', 'document', 'model', 'video', 'file', 'repo', 'link'] as const;
+/** Who did the work an evidence item shows. The site prints each as a chip (UI.evidence.credits). */
 export const EVIDENCE_CREDITS = ['own', 'team', 'issued', 'coursework', 'team-coursework'] as const;
+export const EVIDENCE_KINDS = ['image', 'document', 'model', 'video', 'file', 'repo', 'link'] as const;
 
 const evidenceShape = {
   /** The import manifest's id, kept so a later import updates the item in place. Used once on a page. */
   id: z.string().min(1),
   title: words('Give this evidence a title.'),
   caption: z.string().optional(),
-  credit: z.enum(EVIDENCE_CREDITS),
+  credit: z.enum(EVIDENCE_CREDITS, 'Choose who did the work.'),
   date: z.string().optional(),
   /** Offers the file as a download. Without it, visitors read the file in the viewer or open it. */
   download: z.boolean().optional(),
@@ -321,6 +322,13 @@ export const EvidenceItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...evidenceShape, kind: z.literal('repo'), url: z.string() }),
   z.strictObject({ ...evidenceShape, kind: z.literal('link'), url: z.string() }),
 ]);
+
+/** True for a written document, also when a file row shows it. On a lab or coursework page that is a report. */
+export function isWrittenDocument(item: z.output<typeof EvidenceItemSchema>): boolean {
+  if (item.kind === 'document') return true;
+  if (item.kind !== 'file') return false;
+  return item.media.kind === 'document' || /\.(?:pdf|docx?|odt|rtf)$/i.test(item.media.src.trim().replace(/[?#].*$/, ''));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Project
@@ -373,7 +381,7 @@ export const ProjectSchema = z
     (page.evidence ?? []).forEach((item, i) => {
       if (seen.has(item.id)) refuse(['evidence', i, 'id'], 'Another evidence item on this page has this id.');
       seen.add(item.id);
-      if (onLabs && item.kind === 'document' && (item.credit === 'own' || item.credit === 'team')) {
+      if (onLabs && isWrittenDocument(item) && (item.credit === 'own' || item.credit === 'team')) {
         refuse(['evidence', i, 'credit'], 'A report on a lab or coursework page is credited as coursework or team coursework.');
       }
     });

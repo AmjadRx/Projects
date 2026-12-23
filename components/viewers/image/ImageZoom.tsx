@@ -43,6 +43,7 @@ const NATURAL_MAX_VH = 80;
  */
 export default function ImageZoom({
   media,
+  label = UI.viewers.image.lightbox,
   sizes = BODY_SIZES,
   priority = false,
   fit = 'natural',
@@ -123,12 +124,12 @@ export default function ImageZoom({
     </button>
   );
 
-  const lightbox = openAt !== null && <LazyLightbox items={[media]} start={0} onClose={close} />;
+  const lightbox = openAt !== null && <LazyLightbox items={[media]} start={0} label={label} onClose={close} />;
 
   return (
     <div className={cn(styles.frame, className)} style={wrapperStyle}>
       <ViewerFrame
-        label={UI.viewers.image.lightbox}
+        label={label}
         kind={UI.viewers.kind.photo}
         aspect={wellAspect}
         caption={media.caption}

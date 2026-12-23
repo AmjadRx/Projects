@@ -4,8 +4,9 @@
  * scripts/lighthouse-ci.mjs runs it once for each form factor and theme.
  *
  * What it measures: a production build served by `next start` (through scripts/lighthouse-server.mjs),
- * at every public route of ARCHITECTURE.md 5: /, /projects, every visible project page (read from
- * content/ by the site's own rule: `visible` true, in `order`), /about, /experience, /log, /contact.
+ * at every public route of ARCHITECTURE.md 5 and ARCHITECTURE_R4.md 4: /, /projects, /labs, /about,
+ * /experience, /log, /contact, and every visible page of content/projects/ (read by the site's own
+ * rule: `visible` true, in `order`).
  * Each run starts in a fresh browser (Lighthouse CI's standard way).
  *
  *   LHCI_FORM_FACTOR  `mobile`: Lighthouse's default settings (a 412 by 823 px phone screen, slow 4G,
