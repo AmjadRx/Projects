@@ -739,7 +739,7 @@ async function importItem(raw, context) {
       if (was?.source !== undefined && was.source !== source && was.upload === upload) {
         throw new AdminOnly('Its file in the evidence folder was replaced after it was uploaded. Upload it again.');
       }
-      Object.assign(record, { source, upload });
+      Object.assign(record, { src, source, upload });
     }
   }
   if (isTheirs) line.left = 'The site has another file for it, which stays.';
@@ -763,8 +763,9 @@ function leftOf(id, { root, content, known, records, done }) {
   const address = records.get(id)?.src ?? entry?.src;
   const src = done.some((other) => other.src === address) ? undefined : address;
   const hasId = (data) => data.evidence?.some((each) => each.id === id);
-  // A file that the owner uploaded in the admin has an address of its own, under the item's name.
-  const isUploaded = (data) => entry?.name !== undefined && stringValues(data).some(({ text }) => isUpload(entry, text));
+  // A file that the owner uploaded in the admin has an address of its own, under the item's folder and name.
+  const [, , slug, name] = (address ?? '').split('/');
+  const isUploaded = (data) => stringValues(data).some(({ text }) => isUpload({ target: { folder: slug }, name }, text));
   const hasFile = (data) => src !== undefined && (mentions(data, src) || isUploaded(data));
   const pages = [...content].filter(([, data]) => hasId(data) || hasFile(data));
   const places = pages.map(([file, data]) => (file === SITE_FILE ? 'the site' : data.slug));

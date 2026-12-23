@@ -3,20 +3,22 @@
  * (./evidence-import.mjs), before a file comes in, and check:content, before every build. An import
  * can run where the private terms are not set, and nothing else reads a document afterwards.
  */
-import { convert } from './evidence-convert.mjs';
 import { FileProblem } from './evidence-metadata.mjs';
+import { wordsOfOffice } from './evidence-office.mjs';
+import { wordsOfPdf } from './evidence-pdf.mjs';
 
-/** The documents whose words can be read, and what each is (FILE_TYPES in lib/storage/rules.ts). */
-const GROUPS = { pdf: 'document', docx: 'document', xlsx: 'office', pptx: 'office', csv: 'data', txt: 'data' };
+const plainText = (bytes) => [{ where: 'its text', pieces: [bytes.toString('utf8')] }];
+const READERS = { pdf: wordsOfPdf, docx: wordsOfOffice, xlsx: wordsOfOffice, pptx: wordsOfOffice, csv: plainText, txt: plainText };
 
-/** A document among the site's files. */
-export const isDocument = (name) => Object.hasOwn(GROUPS, name.split('.').pop().toLowerCase());
+const extensionOf = (name) => name.split('.').pop().toLowerCase();
 
-/** The words of a document of the site, by place and in pieces, or null when they cannot be read. */
+/** True for a document whose words can be read. */
+export const isDocument = (name) => Object.hasOwn(READERS, extensionOf(name));
+
+/** All that a document of the site says, by place and in pieces, or null for one that is damaged or locked. */
 export async function wordsOfDocument(bytes, name) {
-  const ext = name.split('.').pop().toLowerCase();
   try {
-    return (await convert(bytes, { ext, group: GROUPS[ext] })).words;
+    return await READERS[extensionOf(name)](bytes);
   } catch (error) {
     if (error instanceof FileProblem) return null;
     throw error;

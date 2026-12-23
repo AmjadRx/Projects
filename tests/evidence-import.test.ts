@@ -16,6 +16,7 @@ import { looksLikeDrawing as adminLooksLikeDrawing } from '../lib/admin/convert/
 import { ProjectSchema, SiteSchema } from '../lib/schema';
 import { formatReport, importEvidence, type ImportReport } from '../scripts/evidence-import.mjs';
 import * as picture from '../scripts/evidence-picture.mjs';
+import { isDocument, wordsOfDocument } from '../scripts/evidence-words.mjs';
 import {
   AUTHOR,
   CAMERA,
@@ -1042,6 +1043,12 @@ describe('a file that is too large', () => {
     setup.edit((data) => (data.evidence[0].media.src = upload('ba9876543210')));
     write(setup.root, 'public/media/test-page/plan.svg', drawn('Second, cleaned'));
     expect((await setup.run()).unchanged).toHaveLength(2);
+    // Out of the manifest, both are still on the site, and the report says where.
+    setup.items = [];
+    expect((await setup.run()).dropped.map(({ reason }) => reason)).toEqual([
+      'The site still has it (test-page): take it off in the admin.',
+      'The site still has it (test-page, /media/test-page/plan.svg): take it off in the admin.',
+    ]);
   });
 
   it('knows what the owner uploaded and placed in the admin, whatever id it has there', async () => {
@@ -1540,6 +1547,20 @@ describe('a video and a model', () => {
       const report = await setup.run();
       expect([ids(report.waiting), setup.media('/media/site/part.glb').equals(source)]).toEqual([['ev-0001'], true]);
     }
+  });
+});
+
+describe('the words of a stored document', () => {
+  it('are read as it is served, with what an import would have cleaned, and for a file it would refuse', async () => {
+    const said = async (bytes: Buffer, name: string) => JSON.stringify(await wordsOfDocument(bytes, name));
+    const parts = await wordParts();
+    expect(await said(pdf(pdfReport(), `/Info << /Author (${AUTHOR}) >>`), 'a.pdf')).toContain(AUTHOR);
+    expect(await said(pdf({ ...pdfReport(), 6: '<< /Type /Sig /ByteRange [0 1 2 3] >>' }), 'a.pdf')).toContain(PDF_TEXT);
+    expect(await said(await zipOf(parts), 'a.docx')).toContain(AUTHOR);
+    const inside = { ...parts, 'word/embeddings/a.pdf': pdf(pdfReport()), 'word/media/a.gif': await sharp(await drawing(8, 8)).gif().toBuffer() };
+    expect(await said(await zipOf(inside), 'a.docx')).toContain(PDF_TEXT);
+    expect(await wordsOfDocument(Buffer.from('%PDF-1.7 cut'), 'a.pdf')).toBeNull();
+    expect(['a.pdf', 'b.DOCX', 'c.webp', 'd.glb'].map(isDocument)).toEqual([true, true, false, false]);
   });
 });
 

@@ -21,7 +21,7 @@
 import path from 'node:path';
 import JSZip from 'jszip';
 import { FileProblem, HOME_FOLDER, LOCAL_PATH, METADATA_MARK, stripJpeg, stripPng } from './evidence-metadata.mjs';
-import { stripPdf } from './evidence-pdf.mjs';
+import { stripPdf, wordsOfPdf } from './evidence-pdf.mjs';
 
 /** The parts that make a ZIP archive an Office file, and a file of each type. */
 const CONTENT_TYPES = '[Content_Types].xml';
@@ -300,6 +300,14 @@ function wordsIn(parts, main) {
       { where: 'a description, a link, or a name beside its text', pieces: attributes.map(([, , , quoted]) => `${readable(quoted.slice(1, -1))}\n`) },
     ];
   });
+}
+
+/** All that an Office file says as it is, its properties included, and the files inside it, whether or not it could be cleaned. */
+export async function wordsOfOffice(bytes) {
+  const { parts } = await partsOf(bytes);
+  const inside = [...parts.values()].filter((part) => /^(?:PK\x03\x04|%PDF)/.test(part.toString('latin1', 0, 4)));
+  const within = await Promise.all(inside.map((part) => (part[0] === 0x25 ? wordsOfPdf(part) : wordsOfOffice(part))));
+  return [...wordsIn(parts, ''), ...within.flat()];
 }
 
 /**

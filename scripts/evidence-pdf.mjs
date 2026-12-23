@@ -820,7 +820,7 @@ function drawnWords({ OPS }, { fnArray, argsArray }) {
   return pieces.map((glyphs) => glyphs.map((each) => (typeof each === 'number' ? (each < -200 ? ' ' : '') : (each?.unicode ?? ''))).join(''));
 }
 
-/** A file as pdf.js reads it: the names of its properties, and the words and a digest of all that each page shows. */
+/** A file as pdf.js reads it: its properties by name, what they say, and the words and a digest of all that each page shows. */
 async function readWithPdfJs(bytes) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const { OPS } = pdfjs;
@@ -841,6 +841,7 @@ async function readWithPdfJs(bytes) {
     const doc = await task.promise;
     const { info, metadata } = await doc.getMetadata();
     const properties = Object.keys(info).filter((key) => !DERIVED.has(key));
+    const values = [...properties.map((key) => JSON.stringify(info[key])), metadata?.getRaw() ?? ''];
     if (metadata) properties.push('XMP');
     const pages = [];
     for (let n = 1; n <= doc.numPages; n += 1) {
@@ -869,12 +870,28 @@ async function readWithPdfJs(bytes) {
       pages.push({ digest: digest.digest('hex'), words, drawn: drawnWords(pdfjs, { fnArray, argsArray }) });
       page.cleanup();
     }
-    return { properties, pages };
+    return { properties, values, pages };
   } catch {
     throw damaged();
   } finally {
     await task.destroy();
   }
+}
+
+/** The words of the pages, by place and in the pieces the file has them in. The text of a page leaves out what a note or a stamp on it draws. */
+const wordsOfPages = (pages) => pages.flatMap(({ words, drawn }, i) => [words, drawn].map((pieces) => ({ where: `page ${i + 1}`, pieces })));
+
+/** All that a PDF says as it is, its properties, notes, and bookmarks included, whether or not it could be cleaned. */
+export async function wordsOfPdf(bytes) {
+  const { values, pages } = await readWithPdfJs(bytes);
+  let beside = [];
+  try {
+    beside = plan(new Pdf(bytes)).words;
+  } catch (error) {
+    // A signed file, or one in an unusual shape: its pages and properties are read above.
+    if (!(error instanceof FileProblem)) throw error;
+  }
+  return [...wordsOfPages(pages), { where: 'its properties, a description, a link, or a bookmark', pieces: [...values, ...beside].map((text) => `${text}\n`) }];
 }
 
 /** Only the plain letters and digits of a text, so that two texts compare whatever their lines, spaces, signs, and accents. */
@@ -905,7 +922,5 @@ export async function stripPdf(input) {
     const same = before.pages.length === after.pages.length && before.pages.every(({ digest }, i) => digest === after.pages[i].digest);
     if (!same || before.pages.length === 0) throw unproven();
   }
-  // The text of a page leaves out what a note or a stamp on it draws.
-  const said = before.pages.flatMap(({ words: text, drawn }, i) => [text, drawn].map((pieces) => ({ where: `page ${i + 1}`, pieces })));
-  return { bytes, removed: [...removed], words: [...said, { where: 'a description, a link, or a bookmark', pieces: words.map((text) => `${text}\n`) }] };
+  return { bytes, removed: [...removed], words: [...wordsOfPages(before.pages), { where: 'a description, a link, or a bookmark', pieces: words.map((text) => `${text}\n`) }] };
 }
