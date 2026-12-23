@@ -89,7 +89,7 @@ This repository builds amjadrehawi.com for its owner, Amjad Rehawi. Version 3 is
 - No intellectual-property claim of any kind.
 - "Honors" means membership in the University Honors Program. No graduation honor is stated before graduation. The honors thesis is "in progress", with no topic stated.
 - The A-Levels are University of Cambridge qualifications, not attendance at the university.
-- The PCB tool is KiCad 9 and the simulation tool is LTspice. Name no other PCB or circuit-simulation tool.
+- The PCB tools are KiCad 9 and KiCad 10, and the simulation tool is LTspice. Name no other PCB or circuit-simulation tool.
 
 ## Content checks
 

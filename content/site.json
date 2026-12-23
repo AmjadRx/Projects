@@ -221,7 +221,7 @@
         "value": "Electrical + Mechanical Engineering, Honors"
       },
       {
-        "label": "Focus",
+        "label": "Background",
         "value": "Power electronics, firmware, mechanical design"
       },
       {
@@ -386,8 +386,7 @@
             "label": "Fusion 360"
           },
           {
-            "label": "User research: field interviews and surveys",
-            "proof": "crossfit-megatrons"
+            "label": "User research: field interviews and surveys"
           }
         ]
       },

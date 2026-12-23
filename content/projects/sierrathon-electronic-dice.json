@@ -24,7 +24,7 @@
   "cover": {
     "kind": "image",
     "src": "/media/sierrathon-electronic-dice/board-3d-angle.webp",
-    "alt": "3D render of the round Electronic Dice circuit board, seen at an angle, with a USB Type C connector, a roll button, and four mounting holes",
+    "alt": "3D render of the round Electronic Dice circuit board, seen at an angle, with a USB Type C connector, a roll button, and mounting holes",
     "caption": "Electronic Dice board, 3D render",
     "focal": {
       "x": 0.5,
