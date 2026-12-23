@@ -30,5 +30,17 @@
     "Lab 1: SRV02 modeling",
     "Lab 2: SRV02 position control, PV and PIV control of a rotary servo load shaft"
   ],
-  "blocks": []
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0127",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-142l/mech-142l-01-lab-1-srv02-modeling.pdf"
+      },
+      "title": "Lab 1: SRV02 modeling",
+      "credit": "team-coursework"
+    }
+  ]
 }

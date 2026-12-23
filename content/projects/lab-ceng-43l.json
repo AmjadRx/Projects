@@ -63,6 +63,16 @@
       },
       "title": "Flexure test lab report",
       "credit": "coursework"
+    },
+    {
+      "id": "ev-0116",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ceng-43l/ceng-43l-04-balsa-wood-beam-design-and-test.pdf"
+      },
+      "title": "Balsa wood beam design and test",
+      "credit": "coursework"
     }
   ]
 }

@@ -44,6 +44,16 @@
       },
       "title": "Lab 1: LabVIEW introduction",
       "credit": "coursework"
+    },
+    {
+      "id": "ev-0133",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-160l/mech-160l-02-vibration-of-a-cantilever-beam.pdf"
+      },
+      "title": "Vibration of a cantilever beam",
+      "credit": "team-coursework"
     }
   ]
 }

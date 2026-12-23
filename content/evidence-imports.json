@@ -59,6 +59,26 @@
     "src": "/media/site/mathworks-simscape-onramp.webp",
     "file": "93334eeabbd4393b110edf8aaa8acca0"
   },
+  "ev-0111": {
+    "place": "content/projects/lab-ecen-21l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "8dee53195b928737",
+      "credit": "21db4a14f5435ff4"
+    },
+    "src": "/media/lab-ecen-21l/ecen-21l-01-lab-1-report.pdf",
+    "file": "9a97aa3c8264861d366cdac6cc17d621"
+  },
+  "ev-0112": {
+    "place": "content/projects/lab-ecen-21l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "e9c8073c8bc93878",
+      "credit": "21db4a14f5435ff4"
+    },
+    "src": "/media/lab-ecen-21l/ecen-21l-02-lab-2-report-the-quartus-ii-design-program.pdf",
+    "file": "27facf72e301aee2bdb161e0c546a347"
+  },
   "ev-0113": {
     "place": "content/projects/lab-ceng-43l.json evidence",
     "words": {
@@ -89,6 +109,16 @@
     "src": "/media/lab-ceng-43l/ceng-43l-03-flexure-test-lab-report.pdf",
     "file": "0a9d5fdfb0e0b7842a40d4fd05c738f3"
   },
+  "ev-0116": {
+    "place": "content/projects/lab-ceng-43l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "108e9bc1e5319bf9",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-ceng-43l/ceng-43l-04-balsa-wood-beam-design-and-test.pdf",
+    "file": "fc8828bb069cc64b48ce461c0de3c0d2"
+  },
   "ev-0117": {
     "place": "content/projects/lab-mech-45l.json evidence",
     "words": {
@@ -97,7 +127,7 @@
       "credit": "1ef960abe3129774"
     },
     "src": "/media/lab-mech-45l/mech-45l-01-lab-1-soup-can-geometry.pdf",
-    "file": "bdaa027c69cc207b715342cfe78fab2d"
+    "file": "30e4f50a54cce7468282b5b13cc38fb1"
   },
   "ev-0118": {
     "place": "content/projects/lab-mech-45l.json evidence",
@@ -159,6 +189,16 @@
     "src": "/media/lab-mech-45l/mech-45l-07-lab-8-c-name-and-age-program.pdf",
     "file": "4e7e040bc52d7761ec9daab884a68d48"
   },
+  "ev-0124": {
+    "place": "content/projects/lab-ecen-104l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "d887d97bef66aea9",
+      "credit": "21db4a14f5435ff4"
+    },
+    "src": "/media/lab-ecen-104l/ecen-104l-01-lab-1-measurements-big-data-and-drawing-engineer.pdf",
+    "file": "05a0b0ab50042936d82978bc85977cb6"
+  },
   "ev-0125": {
     "place": "content/projects/lab-ecen-104l.json evidence",
     "words": {
@@ -168,6 +208,26 @@
     },
     "src": "/media/lab-ecen-104l/ecen-104l-02-lab-3-electromagnetic-induction-and-faraday-s-la.pdf",
     "file": "a36f52ab53555e81906b03a6b8638ec6"
+  },
+  "ev-0127": {
+    "place": "content/projects/lab-mech-142l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "bcbf0b256c6a6624",
+      "credit": "21db4a14f5435ff4"
+    },
+    "src": "/media/lab-mech-142l/mech-142l-01-lab-1-srv02-modeling.pdf",
+    "file": "4bfe37eeceff171898270cb23239da3f"
+  },
+  "ev-0129": {
+    "place": "content/projects/lab-mech-123l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "47d2815db164f1d5",
+      "credit": "1ef960abe3129774"
+    },
+    "src": "/media/lab-mech-123l/mech-123l-01-lab-6-fin-thermal-fea-in-solidworks.pdf",
+    "file": "368c586b2523b45d5be265c1c61d68e9"
   },
   "ev-0130": {
     "place": "content/projects/lab-mech-123l.json evidence",
@@ -198,6 +258,16 @@
     },
     "src": "/media/lab-mech-160l/mech-160l-01-lab-1-labview-introduction.pdf",
     "file": "6f152b2aa3d3ddeb3042f2a84fbfdd16"
+  },
+  "ev-0133": {
+    "place": "content/projects/lab-mech-160l.json evidence",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "8bbafb51b16f4c21",
+      "credit": "21db4a14f5435ff4"
+    },
+    "src": "/media/lab-mech-160l/mech-160l-02-vibration-of-a-cantilever-beam.pdf",
+    "file": "c3684cf6b727c5bf03f3cee34a1c38e3"
   },
   "ev-0201": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",

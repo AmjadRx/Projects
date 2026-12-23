@@ -36,6 +36,16 @@
   "blocks": [],
   "evidence": [
     {
+      "id": "ev-0129",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-123l/mech-123l-01-lab-6-fin-thermal-fea-in-solidworks.pdf"
+      },
+      "title": "Lab 6: Fin, thermal FEA in SolidWorks",
+      "credit": "coursework"
+    },
+    {
       "id": "ev-0130",
       "kind": "document",
       "media": {

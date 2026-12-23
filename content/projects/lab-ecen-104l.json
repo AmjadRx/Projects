@@ -34,6 +34,16 @@
   "blocks": [],
   "evidence": [
     {
+      "id": "ev-0124",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ecen-104l/ecen-104l-01-lab-1-measurements-big-data-and-drawing-engineer.pdf"
+      },
+      "title": "Lab 1: Measurements, big data, and drawing engineering conclusions",
+      "credit": "team-coursework"
+    },
+    {
       "id": "ev-0125",
       "kind": "document",
       "media": {
