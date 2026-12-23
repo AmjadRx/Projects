@@ -82,9 +82,12 @@ export default function LabRegister({ groups, terms, words }: { groups: LabGroup
   );
 
   // AddressWatch arrives a moment after the register, so the first reading is made here, and with it
-  // whatever was typed before the scripts came.
+  // whatever was typed before the scripts came. Only then: fresh page data runs this again, when the
+  // field still holds the words that a new address has dropped.
+  const isRead = useRef(false);
   useBeforePaint(() => {
-    const typed = field.current?.value ?? '';
+    const typed = isRead.current ? '' : (field.current?.value ?? '');
+    isRead.current = true;
     if (typed !== '' && typed !== latest.current.text) choose({ text: typed });
     else readAddress();
     document.documentElement.removeAttribute(FILTER_MARK);

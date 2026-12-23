@@ -84,6 +84,15 @@ test.describe('the register', () => {
       expect(query(page)).toBe('');
     });
 
+    test('comes back whole from the nav when the address it was opened with asked for words', async ({ page }) => {
+      await open(page, `/labs?q=${encodeURIComponent(course.code)}`);
+      await expect(rows(page)).toHaveCount(1);
+      await page.getByRole('navigation', { name: UI.site.primaryNav }).getByRole('link', { name: 'Labs', exact: true }).click();
+      await expect(rows(page)).toHaveCount(labs.length);
+      await expect(field(page)).toHaveValue('');
+      expect(query(page)).toBe('');
+    });
+
     test('works by keyboard alone: type, choose a term, clear, and open an entry', async ({ page }) => {
       await open(page, '/labs');
       await field(page).focus();
