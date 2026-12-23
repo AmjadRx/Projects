@@ -887,7 +887,8 @@
   .pj-sheet .ar-tb__cell--links {
     grid-column: 1 / -1;
   }
-  .pj-sheet .ar-tb__cell--status.ar-tb__cell--wide {
+  .pj-sheet .ar-tb__cell--status.ar-tb__cell--wide,
+  .pj-sheet .ar-tb__cell--status.ar-tb__cell--end {
     grid-column: span 2;
   }
   .pj-sheet .ar-tb__cell--dates + .ar-tb__cell--status,
