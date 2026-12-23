@@ -107,7 +107,7 @@
 /* ---------- Build log ---------- */
 
 .st-log .ar-rev { border-bottom: 0; }
-/* No entry in any project: the page says so and points to the projects (the States board). */
+/* No entry at all: the page says so and points to the projects (the States board). */
 .st-log-empty { display: grid; gap: var(--space-3); justify-items: start; }
 .st-log-empty p { margin: 0; font-size: 17px; line-height: 1.65; color: var(--ink); }
 

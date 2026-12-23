@@ -56,6 +56,38 @@ describe('proofs', () => {
   });
 });
 
+describe("the project of a build log entry in the site's own log", () => {
+  const entry = { date: '2026-12-09', title: 'A test entry', md: 'Test words.' };
+  /** Every finding on `log`, warnings included, after the log is replaced with `log`. */
+  const onLog = (log: Json[], hide?: string): Finding[] => {
+    const raw: RawContent = structuredClone(readContentDir());
+    (raw.site.data as Json).log = log;
+    for (const p of raw.projects) if ((p.data as Json).slug === hide) (p.data as Json).visible = false;
+    const { content, findings } = validateContent(raw, { SiteSchema, ProjectSchema });
+    return (content ? lintContent(content, { rules, blocklist: [] }) : findings).filter((f) => f.path.startsWith('log'));
+  };
+
+  it('may be left out, or name a visible project', () => {
+    expect(onLog([entry, { ...entry, project: 'raven' }])).toEqual([]);
+  });
+
+  it('fails when no project has the slug, an empty one included, since the entry would vanish unseen', () => {
+    const findings = onLog([entry, { ...entry, project: 'no-such-project' }, { ...entry, project: '' }]);
+    expect(findings.map((f) => [f.path, f.rule, f.severity])).toEqual([
+      ['log[1].project', 'PROOF', 'error'],
+      ['log[2].project', 'PROOF', 'error'],
+    ]);
+  });
+
+  it('warns, and does not refuse, when the project is hidden: the entry hides with it', () => {
+    expect(onLog([{ ...entry, project: 'raven' }], 'raven').map((f) => [f.path, f.rule, f.severity])).toEqual([['log[0].project', 'PROOF', 'warning']]);
+  });
+
+  it('is a strict entry: an unknown key is refused with its path', () => {
+    expect(onLog([{ ...entry, href: '/projects/raven' }])).toEqual([expect.objectContaining({ path: 'log[0]', rule: 'SCHEMA' })]);
+  });
+});
+
 describe('composed strings', () => {
   it('catch a GPA printed with the wrong label', () => {
     const findings = check((site) => {

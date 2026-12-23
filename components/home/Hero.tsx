@@ -128,11 +128,11 @@ function HeroArt({ settings }: { settings: Site['settings'] }) {
 }
 
 /**
- * The hero (ARCHITECTURE.md 5; the canvas's hm-hero): the headline, the sub-tagline, the degree
- * line with the labelled GPA, two buttons, the availability badge, and the hero visual. From
- * 1024 px the copy takes columns 1 to 7 and the visual columns 8 to 12; below that the headline
- * comes first, then the visual, then the rest. On Blueprint a scrim sits under the copy.
- * "See the work" is the page's one primary button.
+ * The hero (ARCHITECTURE.md 5; the canvas's hm-hero): the headline, the focus line, the sub-tagline,
+ * the degree line with the labelled GPA, two buttons, the availability badge, and the hero visual.
+ * From 1024 px the copy takes columns 1 to 7 and the visual columns 8 to 12; below that the headline
+ * comes first with the focus line under it, then the visual, then the rest. On Blueprint a scrim
+ * sits under the copy. "See the work" is the page's one primary button.
  *
  * The load sequence (DESIGN_DIRECTION.md 6.2; lib/intro.ts): the section's first child is the
  * inline script that, once a visit, marks the section with data-intro before anything in it
@@ -162,6 +162,7 @@ export default function Hero({ site, projects }: { site: Site; projects: Project
         <div className="hm-hero__grid">
           <div className="hm-hero__copy">
             <Headline text={hasText(personal.tagline) ? personal.tagline : personal.name} />
+            {hasText(personal.focusLine) ? <p className="hm-hero__focus">{personal.focusLine}</p> : null}
             <div className="hm-hero__rest">
               {hasText(personal.subTagline) ? <p className="hm-hero__sub">{personal.subTagline}</p> : null}
               {degreeParts.length > 0 ? (

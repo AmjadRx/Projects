@@ -127,6 +127,24 @@ function blockStrings(blocks: Block[]): string[] {
   return out.filter(hasText);
 }
 
+/** The alt text of a project's cover and of the pictures in its image and gallery blocks. */
+function altTexts(project: Project): string[] {
+  const media = [project.cover];
+  const walk = (blocks: Block[]) => {
+    for (const block of blocks) {
+      if (!isKnownBlock(block)) continue;
+      if (block.type === 'image') media.push(block.media);
+      if (block.type === 'gallery') media.push(...block.items);
+      if (block.type === 'twoCol') {
+        walk(block.left);
+        walk(block.right);
+      }
+    }
+  };
+  walk(project.blocks);
+  return media.filter((m) => m.kind === 'image' && hasText(m.src)).map((m) => m.alt ?? '').filter(hasText);
+}
+
 /** Callout labels: a callout block names its tone in words. */
 function calloutLabels(blocks: Block[]): string[] {
   const out: string[] = [];
@@ -205,6 +223,7 @@ describe('every page renders the content exactly', () => {
     const { personal, thesis } = site;
     const expected = [
       personal.tagline,
+      personal.focusLine ?? '',
       personal.subTagline,
       site.settings.showAvailabilityBadge ? personal.availability : '',
       thesis.kicker,
@@ -222,6 +241,11 @@ describe('every page renders the content exactly', () => {
       site.contact.body,
     ];
     expect(missing(pageText('/'), expected)).toEqual([]);
+  });
+
+  it('home: the focus line is under the headline and above the intro text', () => {
+    const { personal } = site;
+    expect(outOfOrder(textOf(mainHtml('/')), [personal.tagline, personal.focusLine ?? '', personal.subTagline])).toBeNull();
   });
 
   it('home: the sections come in the order of ARCHITECTURE.md 5', () => {
@@ -304,6 +328,8 @@ describe('every page renders the content exactly', () => {
         ...calloutLabels(project.blocks),
       ];
       expect(missing(pageText(route), expected), project.slug).toEqual([]);
+      const alts = [...mainHtml(route).matchAll(/<img\b[^>]*?\salt="([^"]*)"/g)].map((m) => textOf(m[1]));
+      expect(altTexts(project).filter((alt) => !alts.includes(norm(alt))), project.slug).toEqual([]);
 
       const main = textOf(mainHtml(route));
       const order = [
@@ -368,8 +394,13 @@ describe('every page renders the content exactly', () => {
     expect(outOfOrder(textOf(mainHtml('/experience')), site.experience.map((e) => e.role))).toBeNull();
   });
 
-  it('log: every entry of every visible project, with its project', () => {
+  it("log: every entry of every visible project and of the site's own, with its project", () => {
     const expected: string[] = [];
+    for (const entry of site.log ?? []) {
+      const project = projects.find((p) => p.slug === entry.project);
+      if (entry.project && !project) continue;
+      expected.push(entry.date, entry.title, ...mdText(entry.md), project?.title ?? '');
+    }
     const walk = (blocks: Block[], project: Project) => {
       for (const block of blocks) {
         if (!isKnownBlock(block)) continue;

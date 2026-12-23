@@ -89,6 +89,11 @@ export function withProof<T extends { proof?: string }>(item: T, proof: string):
   return setIn(item, ['proof'], proof === '' ? undefined : proof);
 }
 
+/** A build log entry's project picked from a list. "" (None) removes the key, as `withProof` does. */
+export function withProject<T extends { project?: string }>(entry: T, project: string): T {
+  return setIn(entry, ['project'], project === '' ? undefined : project);
+}
+
 /** What the pickers need to know about a project. */
 export interface ProjectSummary {
   slug: string;
@@ -131,6 +136,15 @@ export function pageChoices(projects: readonly ProjectSummary[]): PageChoices {
 /** The projects a skill proof can name (by slug): visible projects only, in display order. */
 export function projectChoices(projects: readonly ProjectSummary[]): Choice[] {
   return projects.filter((p) => p.visible && p.slug !== '').map((p) => ({ value: p.slug, label: p.title.trim() || p.slug }));
+}
+
+/**
+ * The projects a build log entry can name: every project in display order, the hidden ones marked.
+ * An entry hides with its project (lib/log.ts), so one written beside a page that is not shown yet
+ * must be able to name it.
+ */
+export function logProjectChoices(projects: readonly ProjectSummary[]): Choice[] {
+  return projects.filter((p) => p.slug !== '').map((p) => ({ value: p.slug, label: `${p.title.trim() || p.slug}${p.visible ? '' : ' (hidden)'}` }));
 }
 
 const SITE_HOSTS = siteHostsOf(DEFAULT_SITE_URL);

@@ -16,19 +16,20 @@ export function generateMetadata(): Metadata {
 }
 
 /**
- * Every log entry from every visible project, merged, newest first, as one revision table with
- * links to the projects (ARCHITECTURE.md 5), on glass under the title and its line (the Log board).
+ * Every log entry from every visible project, and the site's own, merged, newest first, as one
+ * revision table with links to the projects (ARCHITECTURE.md 5), on glass under the title and its
+ * line (the Log board). An entry that belongs to no project leaves its PROJECT cell empty.
  * With no entry at all the page says so and points to the projects (the States board).
  */
 export default function LogPage() {
   const { site, projects, resolveLink } = siteData();
-  const rows: RevisionRow[] = mergedLog(projects).map((entry) => ({
-    key: `${entry.project.slug}-${entry.blockId}-${entry.index}`,
+  const rows: RevisionRow[] = mergedLog(projects, site.log).map((entry) => ({
+    key: entry.key,
     date: entry.date,
     title: entry.title,
     md: entry.md,
     media: entry.media.map(resolveMedia).filter((m) => m !== null),
-    project: { title: entry.project.title, href: `/projects/${entry.project.slug}` },
+    project: entry.project ? { title: entry.project.title, href: `/projects/${entry.project.slug}` } : undefined,
   }));
   const allProjects = resolveLink('/projects');
   return (

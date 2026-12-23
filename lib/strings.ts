@@ -129,9 +129,9 @@ export const UI = {
     /** The table's name for screen readers, in the bundle's words (RevisionTable). */
     logCaption: 'Build log, newest first',
   },
-  /** The /log page: the line under its title, and what it says when no project has an entry yet. */
+  /** The /log page: the line under its title, and what it says when there is no entry yet. */
   log: {
-    intro: 'Every entry from every project, newest first.',
+    intro: 'Every entry, newest first.',
     empty: 'No entries yet.',
     seeProjects: 'See the projects',
   },

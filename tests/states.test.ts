@@ -81,18 +81,19 @@ describe('the fixtures', () => {
   });
 
   it('hold the states the seed lacks', () => {
-    const { projects } = loadValidContent(dirs.states);
+    const { site, projects } = loadValidContent(dirs.states);
     const bySlug = new Map(projects.map((p) => [p.slug, p]));
     const raven = bySlug.get('raven')!;
     const known = raven.blocks.filter(isKnownBlock);
     expect(known.find((b) => b.type === 'gallery')).toMatchObject({ items: [expect.anything()] });
     expect(known.find((b) => b.type === 'log')).toMatchObject({ entries: [expect.objectContaining({ date: '2026-02' })] });
-    expect(mergedLog(projects.filter((p) => p.visible))).toHaveLength(1);
+    expect(mergedLog(projects.filter((p) => p.visible), site.log)).toHaveLength(1);
     expect(bySlug.get('can-bus-diagnostic-tool')).toMatchObject({ cover: { src: '' }, callouts: NO_PHOTO_CALLOUTS });
     expect(bySlug.get('stm32-embedded-projects')!.title.length).toBeGreaterThan(56);
     const empty = bySlug.get('moonlamp')!.blocks.find((b) => b.id === 'fx-empty-gallery')!;
     expect(isKnownBlock(empty) && blockHasContent(empty)).toBe(false);
-    expect(mergedLog(loadValidContent(dirs.nolog).projects)).toHaveLength(0);
+    const nolog = loadValidContent(dirs.nolog);
+    expect(mergedLog(nolog.projects, nolog.site.log)).toHaveLength(0);
   });
 
   it('hold more than the printed sheet takes, and the covers the seed lacks', () => {
@@ -224,7 +225,7 @@ describe('S.4 the build log with one entry', () => {
     expect(html).toMatch(/<td class="ar-rev__proj ar-rev__cell-proj"><a [^>]*href="\/projects\/raven"/);
   }, 120_000);
 
-  it('says so on /log when no project has an entry, and points to the projects', async () => {
+  it('says so on /log when there is no entry, and points to the projects', async () => {
     const html = await logHtml('nolog');
     expect(html).toContain(UI.log.intro);
     expect(html).toContain(`<p>${UI.log.empty}</p>`);

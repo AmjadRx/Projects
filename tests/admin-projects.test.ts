@@ -36,6 +36,7 @@ import {
 import {
   applyPatches,
   deleteProject,
+  describePatch,
   findSlugReferences,
   linksToSlug,
   planRemoval,
@@ -400,6 +401,9 @@ function expectedSiteReferences(site: Site, slug: string): { path: string; kind:
       if (item.proof === slug) out.push({ path: `skills.groups[${g}].items[${i}].proof`, kind: 'skill-proof' });
     }),
   );
+  (site.log ?? []).forEach((entry, i) => {
+    if (entry.project === slug) out.push({ path: `log[${i}].project`, kind: 'log-project' });
+  });
   return out;
 }
 
@@ -418,8 +422,8 @@ describe('references to a project', () => {
         kinds.add(ref.kind);
       }
     }
-    // The seed has skill proofs, stat proofs, and "Now" links (and no nav or Markdown links to projects).
-    expect([...kinds].sort()).toEqual(['now-link', 'skill-proof', 'stat-proof']);
+    // The seed has skill proofs, stat proofs, and "Now" links, so this compared something.
+    expect([...kinds]).toEqual(expect.arrayContaining(['now-link', 'skill-proof', 'stat-proof']));
     const raven = findSlugReferences(doc, 'raven');
     expect(raven.filter((r) => r.kind === 'now-link').map((r) => r.path)).toEqual(['now[1].href']);
     expect(raven.filter((r) => r.kind === 'stat-proof')).toHaveLength(1);
@@ -518,6 +522,36 @@ describe('references to a project', () => {
     expect(parsedSite.stats.every((s) => s.proof !== '/projects/raven')).toBe(true);
     expect(store.changes().deletes).toEqual([projectFileOf('raven')]);
     expect(pathOfEntry(after.projects[0])).not.toBe(projectFileOf('raven'));
+  });
+
+  it("follow a rename in the site's own build log, and leave the entry without its project on a delete", () => {
+    const store = seedStore();
+    const entry = { date: '2026-12-09', title: 'A test entry', md: 'Test words.' };
+    store.editSite((site) => ({ ...site, log: [entry, { ...entry, project: 'raven' }, { ...entry, project: 'moonlamp' }] }));
+    const doc = store.getState().doc as Doc;
+    const raven = entryOf(doc, 'raven');
+    const refs = findSlugReferences(doc, 'raven').filter((r) => r.kind === 'log-project');
+    expect(refs.map((r) => r.path)).toEqual(['log[1].project']);
+    const renamed = renameProject(doc, raven.key, 'raven-mk2', renamePatches(refs, 'raven', 'raven-mk2'));
+    expect(renamed.site.log?.map((e) => e.project)).toEqual([undefined, 'raven-mk2', 'moonlamp']);
+    const deleted = deleteProject(doc, raven.key, removalPatches(refs, 'raven'));
+    expect(JSON.parse(textOf(deleted.site)).log).toEqual([entry, entry, { ...entry, project: 'moonlamp' }]);
+    expect(describePatch(refs[0], removalPatches(refs, 'raven')[0])).toBe('The entry stays, without its project.');
+  });
+
+  it('take the log entry of a hidden project along on a delete: without its project the site would show it', () => {
+    const store = seedStore();
+    const entry = { date: '2026-12-09', title: 'A test entry', md: 'Test words.' };
+    store.editSite((site) => ({ ...site, log: [{ ...entry, project: 'raven' }, entry, { ...entry, project: 'raven' }] }));
+    store.editProject(entryOf(store.getState().doc as Doc, 'raven').key, (project) => ({ ...project, visible: false }));
+    const doc = store.getState().doc as Doc;
+    const raven = entryOf(doc, 'raven');
+    const plan = planRemoval(doc, raven.key);
+    if (!plan || 'refused' in plan) throw new Error('no plan');
+    const words = plan.refs.flatMap((ref, i) => (ref.kind === 'log-project' ? [describePatch(ref, plan.patches[i])] : []));
+    expect(words).toEqual(Array(2).fill('The entry is removed too: it was hidden with the project.'));
+    const after = deleteProject(doc, raven.key, plan.patches.filter((patch) => patch !== null));
+    expect(after.site.log).toEqual([entry]);
   });
 
   it('applies nothing when there is nothing to change', () => {

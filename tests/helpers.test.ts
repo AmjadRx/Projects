@@ -135,9 +135,45 @@ describe('the build log', () => {
   it('merges the log entries of visible projects only', () => {
     const entries = mergedLog(loadPublicProjects());
     expect(entries.length).toBeGreaterThan(0);
-    expect(entries.every((e) => e.project.visible)).toBe(true);
+    expect(entries.every((e) => e.project?.visible)).toBe(true);
     const hidden = { ...loadPublicProjects()[0], visible: false };
     expect(mergedLog([hidden]).every((e) => e.project === hidden)).toBe(true);
+  });
+
+  it("puts the site's own entries first, each with the project it names, if any", () => {
+    const projects = loadPublicProjects();
+    const raven = projects.find((p) => p.slug === 'raven')!;
+    const own = [
+      { date: '2026-12-03', title: 'No project', md: 'A' },
+      { date: '2026-12-09', title: 'Named', md: 'B', project: 'raven' },
+      { date: '2026-11', title: 'Blank project', md: 'C', project: ' ' },
+    ];
+    const entries = mergedLog(projects, own);
+    expect(entries.slice(0, 3).map((e) => [e.date, e.title, e.md, e.project])).toEqual([
+      ['2026-12-03', 'No project', 'A', undefined],
+      ['2026-12-09', 'Named', 'B', raven],
+      ['2026-11', 'Blank project', 'C', undefined],
+    ]);
+    expect(entries.slice(3)).toEqual(mergedLog(projects));
+    expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
+  });
+
+  it('leaves out an entry whose project is hidden or gone, so the project leaves no trace (D-06)', () => {
+    const shown = loadPublicProjects().filter((p) => p.slug !== 'raven');
+    const own = [
+      { date: '2026-12-09', title: 'About a hidden project', md: 'B', project: 'raven' },
+      { date: '2026-12-03', title: 'No project', md: 'A' },
+    ];
+    expect(mergedLog(shown, own).map((e) => e.title)).toEqual(['No project', ...mergedLog(shown).map((e) => e.title)]);
+    // The keys reach the page's payload: no gap in them says that an entry was left out.
+    expect(mergedLog(shown, own)[0].key).toBe(mergedLog(shown, [own[1]])[0].key);
+  });
+
+  it("leaves out an entry of the site's own that was added and never written", () => {
+    const projects = loadPublicProjects();
+    const blank = { date: '2026-12-09', title: ' ', md: '' };
+    expect(mergedLog(projects, [blank, { ...blank, project: 'raven' }])).toEqual(mergedLog(projects));
+    expect(mergedLog(projects, [{ ...blank, md: 'Only a text' }])).toHaveLength(mergedLog(projects).length + 1);
   });
 });
 

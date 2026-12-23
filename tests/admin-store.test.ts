@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isContentPath, projectFileOf, serializeContent, SITE_FILE, slugOfProjectFile, type ContentResponse } from '../lib/admin/contract';
-import { blockTrail, candidatePaths, fieldId, locate } from '../lib/admin/locate';
+import { blockTrail, candidatePaths, fieldId, locate, SITE_KEY_TAB } from '../lib/admin/locate';
 import { createAdminStore, isDirty } from '../components/admin/state/store';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -66,12 +66,18 @@ describe('locate', () => {
 
   it('finds the tab, the project, and the blocks to open', () => {
     expect(locate(SITE_FILE, 'now[1].href')?.tab).toBe('personal');
+    expect(locate(SITE_FILE, 'log[0].title')?.tab).toBe('personal');
     expect(locate(SITE_FILE, 'seo.title')?.tab).toBe('settings');
     expect(locate(SITE_FILE, 'education[0].school')?.tab).toBe('honorsEdu');
     const project = locate('content/projects/raven.json', 'blocks[2].left[0].md');
     expect(project).toMatchObject({ tab: 'projects', slug: 'raven' });
     expect(blockTrail('blocks[2].left[0].md')).toEqual([{ index: 2 }, { index: 0, column: 'left' }]);
     expect(project?.ids[0]).toBe(fieldId('content/projects/raven.json', 'blocks[2].left[0].md'));
+  });
+
+  it('knows the tab of every key of content/site.json, so no finding falls back to Settings', () => {
+    const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, SITE_FILE), 'utf8')) as object);
+    expect(keys.filter((key) => !Object.hasOwn(SITE_KEY_TAB, key))).toEqual([]);
   });
 
   it('makes ids that are safe in a selector', () => {
