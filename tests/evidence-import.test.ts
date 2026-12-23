@@ -1354,10 +1354,11 @@ describe('a video and a model', () => {
   });
 
   it('reads the names in a GLB model as they are meant, however they are written', async () => {
-    const written = JSON.stringify({ asset: { version: '2.0' }, nodes: [{ name: 'Zebulon_Quux' }] }).replace('Z', '\\u005a');
-    const setup = new Setup().add('part.glb', glb(written), { kind: 'model', use: 'evidence', title: 'A part', credit: 'own' });
+    const written = (scene: Json) => glb(JSON.stringify({ asset: { version: '2.0' }, ...scene }).replace('Z', '\\u005a'));
+    const model = { kind: 'model', use: 'evidence', title: 'A part', credit: 'own' };
+    const setup = new Setup().add('value.glb', written({ nodes: [{ name: 'Zebulon_Quux' }] }), model).add('field.glb', written({ extensions: { Zebulon_Quux: {} } }), model);
     const why = 'Its file, its scene: Matches private term 1 in CONTENT_BLOCKLIST.';
-    expect(reasons(await setup.run({ env: { CONTENT_BLOCKLIST: 'Zebulon Quux' } }))).toEqual({ 'ev-0001': why });
+    expect(reasons(await setup.run({ env: { CONTENT_BLOCKLIST: 'Zebulon Quux' } }))).toEqual({ 'ev-0001': why, 'ev-0002': why });
   });
 
   it('takes a GLB model as it is, unless it says more than its shape', async () => {

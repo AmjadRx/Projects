@@ -106,7 +106,8 @@ function partsOf(bytes) {
   const [scene, block] = parts;
   if (bytes.readUInt32LE(8) !== bytes.length || scene?.type !== 'JSON') throw new Error('damaged');
   if (parts.length > 2 || (block && block.type !== 'BIN\0')) return null;
-  return { scene: JSON.parse(scene.data.toString('utf8')), block: block?.data ?? Buffer.alloc(0) };
+  const written = scene.data.toString('utf8');
+  return { written, scene: JSON.parse(written), block: block?.data ?? Buffer.alloc(0) };
 }
 
 /**
@@ -121,15 +122,18 @@ async function wordsOfModel(bytes) {
     throw new FileProblem('The model is damaged.');
   }
   let says = parts === null || METADATA_MARK.test(bytes.toString('latin1'));
-  const { scene, block } = parts ?? { scene: {}, block: Buffer.alloc(0) };
-  const words = [];
+  const { written, scene, block } = parts ?? { written: '', scene: {}, block: Buffer.alloc(0) };
+  // As the file writes them, without its brackets, and as they are read: a value, or the name of a field, can be written in codes.
+  const words = [written.replace(/[^\p{L}\p{N}_.-]+/gu, ' ')];
+  const say = (text) => words.push(text, text.replace(/[-_.]+/g, ' '));
   const used = new Set();
   const free = Buffer.from(block);
   JSON.stringify(scene, (key, value) => {
     // A buffer or a picture at another address cannot be looked at here.
     if (key === 'extras' || key === 'copyright' || key === 'uri') says = true;
     if (key === 'bufferView') used.add(value);
-    if (typeof value === 'string') words.push(value, value.replace(/[-_.]+/g, ' '));
+    if (typeof value === 'string') say(value);
+    if (/\D/.test(key)) say(key);
     if (value?.buffer === 0) free.fill(0, value.byteOffset ?? 0, (value.byteOffset ?? 0) + value.byteLength);
     return value;
   });
