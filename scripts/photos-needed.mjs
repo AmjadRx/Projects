@@ -21,7 +21,7 @@ if (major < 22 || (major === 22 && minor < 18)) {
 
 const { ProjectSchema, SiteSchema } = await import('../lib/schema.ts');
 const { validateContent } = await import('../lib/lint.ts');
-const { photosNeeded } = await import('../lib/photosNeeded.ts');
+const { EXPERIENCE_NOTE, photosNeeded } = await import('../lib/photosNeeded.ts');
 
 const rootArg = process.argv.indexOf('--root');
 const ROOT =
@@ -35,7 +35,7 @@ const GROUPS = [
     type: 'experience',
     heading: 'Experience without a picture',
     column: 'role',
-    note: 'The design has no place for these pictures, so the Experience page does not show one yet.',
+    note: EXPERIENCE_NOTE,
   },
 ];
 

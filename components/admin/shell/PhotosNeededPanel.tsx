@@ -7,7 +7,7 @@
  */
 import { useMemo, type MouseEvent } from 'react';
 import { locate } from '@/lib/admin/locate';
-import { photosNeeded, type PhotoNeeded } from '@/lib/photosNeeded';
+import { EXPERIENCE_NOTE, photosNeeded, type PhotoNeeded } from '@/lib/photosNeeded';
 import { useAdmin, useAdminStore } from '../state/hooks';
 import { Badge, Section } from '../ui/bits';
 import { plural } from './format';
@@ -39,6 +39,7 @@ export function PhotosNeededPanel() {
       <p className="adm-muted" aria-live="polite">
         {rows.length === 0 ? 'Nothing needs a photo.' : `${plural(rows.length, 'entry', 'entries')} without a picture.`}
       </p>
+      {rows.some(({ type }) => type === 'experience') ? <p className="adm-muted">Experience entries: {EXPERIENCE_NOTE}</p> : null}
       {rows.length > 0 ? (
         <ul className="adm-findings" aria-label="Needs a photo">
           {rows.map((row) => {

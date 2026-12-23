@@ -104,7 +104,7 @@ function EditorBody({ entry, onBack }: { entry: ProjectEntry; onBack: () => void
           <span className={styles.headMeta}>
             <span className="adm-mono adm-break">/projects/{p.slug}</span>
             {p.visible ? <Badge tone="ok">Visible</Badge> : <Badge tone="info">Hidden</Badge>}
-            {p.featured ? <Badge tone="ok">Featured</Badge> : null}
+            {p.featured && !onLabs ? <Badge tone="ok">Featured</Badge> : null}
             {dirty ? <Badge tone="warning">{saved ? 'Unsaved changes' : 'New, not saved'}</Badge> : null}
           </span>
         }
@@ -137,7 +137,14 @@ function EditorBody({ entry, onBack }: { entry: ProjectEntry; onBack: () => void
             checked={p.visible}
             onChange={(visible) => setVisible(visible)}
           />
-          <Toggle path="featured" label="Featured on the home page" checked={p.featured} onChange={(featured) => set('featured', featured)} />
+          <Toggle
+            path="featured"
+            label="Featured on the home page"
+            hint={onLabs ? 'Only a project or a competition can be featured.' : undefined}
+            disabled={onLabs}
+            checked={p.featured && !onLabs}
+            onChange={(featured) => set('featured', featured)}
+          />
         </div>
         <p className={styles.status} role="status">
           {visibilityNote}
@@ -146,7 +153,10 @@ function EditorBody({ entry, onBack }: { entry: ProjectEntry; onBack: () => void
 
       <CourseSection course={p.course} onLabs={onLabs} set={set} />
 
-      <Section title="Summary">
+      <Section
+        title="Summary"
+        description={onLabs ? 'A lab or coursework page does not show the role, the timeframe, or the status. They are kept in case the kind changes.' : undefined}
+      >
         <TextField
           path="title"
           label="Title"
@@ -218,7 +228,14 @@ function EditorBody({ entry, onBack }: { entry: ProjectEntry; onBack: () => void
         />
       </Section>
 
-      <Section title="Links" description="Buttons on the project page, each with an icon taken from its address.">
+      <Section
+        title="Links"
+        description={
+          onLabs
+            ? 'A lab or coursework page does not show these. Put an address or a repository in its evidence.'
+            : 'Buttons on the project page, each with an icon taken from its address.'
+        }
+      >
         <LinksList path="links" links={p.links} label="Links" onChange={(links, edit) => set('links', links, edit)} />
       </Section>
 

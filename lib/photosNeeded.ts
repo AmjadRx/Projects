@@ -34,6 +34,9 @@ export const FITTING_PICTURES = {
   logo: 'a photo or logo that may be published',
 } as const;
 
+/** Said beside the experience rows, in the admin and in docs/PHOTOS_NEEDED.md. */
+export const EXPERIENCE_NOTE = 'The design has no place for these pictures, so the Experience page does not show one yet.';
+
 const SITE_FILE = 'content/site.json';
 
 const DRAWN = /\bcad\b/i;

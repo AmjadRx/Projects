@@ -53,8 +53,10 @@ dashboard. Changing `ADMIN_PASSWORD` or `SESSION_SECRET` signs every session out
   coursework page is listed on `/labs`: it has a course (code, title, term, and the tools used), and
   its domain is one of the groups of that page. Changing the kind adds or removes the course in the
   same step, and a domain that is no group stays as it is, marked, until you choose one. These pages
-  open with the course alone: they do not show the role, the status, the maturity scale, or the
-  links. An address or a repository goes in the evidence.
+  open with the course alone: they do not show the role, the timeframe, the status, the maturity
+  scale, or the links, and they cannot be featured on the home page. An address or a repository goes
+  in the evidence. `/labs` lists them by discipline and term, and only then by their order in the
+  Projects tab.
 - **Evidence.** Every page takes a list of things a visitor can open: an image, a document, a 3D
   model, a video, or another file, from the media library or uploaded, or the address of a GitHub
   repository or a link. Each item has a title, and a caption and a date when you give them. A file is

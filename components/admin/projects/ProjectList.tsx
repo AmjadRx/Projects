@@ -11,6 +11,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, GripVertical, Plus, Star, Trash2 } from 'lucide-react';
+import { isCoursePage } from '@/lib/schema';
 import { countByFile } from '../state/warnings';
 import { formatRoute } from '../shell/route';
 import { plural } from '../shell/format';
@@ -166,7 +167,7 @@ export function ProjectList({ onOpen }: { onOpen: (key: string, slug: string) =>
     <>
       <PanelHeader
         title="Projects"
-        description="One file per project. The order here is the order on the site; drag a row by its handle or use its arrows. New and duplicated projects start hidden."
+        description="One file per project. The order here is the order on the site, except on /labs, which goes by discipline and term first. Drag a row by its handle or use its arrows. New and duplicated projects start hidden."
         actions={
           <Button ref={newButton} icon={<Plus size={16} />} onClick={create}>
             New project
@@ -187,6 +188,8 @@ export function ProjectList({ onOpen }: { onOpen: (key: string, slug: string) =>
             const file = pathOfEntry(entry);
             const count = counts.get(file);
             const dirty = entryDirty(info, entry);
+            const onLabs = isCoursePage(data);
+            const featured = data.featured && !onLabs;
             return (
               <li
                 key={entry.key}
@@ -221,11 +224,12 @@ export function ProjectList({ onOpen }: { onOpen: (key: string, slug: string) =>
                       onClick={() => toggleVisible(entry)}
                     />
                     <IconButton
-                      label={`Featured on the home page: ${title}`}
-                      aria-pressed={data.featured}
-                      className={data.featured ? styles.pressed : undefined}
-                      icon={<Star size={17} fill={data.featured ? 'currentColor' : 'none'} />}
+                      label={onLabs ? `Only a project or a competition can be featured: ${title}` : `Featured on the home page: ${title}`}
+                      aria-pressed={featured}
+                      className={featured ? styles.pressed : undefined}
+                      icon={<Star size={17} fill={featured ? 'currentColor' : 'none'} />}
                       size="sm"
+                      disabled={onLabs}
                       onClick={() => toggleFeatured(entry)}
                     />
                     <IconButton data-tool="up" label={`Move ${title} up`} icon={<ChevronUp size={18} />} size="sm" disabled={index === 0} onClick={() => move(index, index - 1, 'up')} />
@@ -245,7 +249,7 @@ export function ProjectList({ onOpen }: { onOpen: (key: string, slug: string) =>
                   <span className={styles.slug}>/projects/{data.slug}</span>
                   <span>{statusWords(data)}</span>
                   {!data.visible ? <Badge tone="info">Hidden</Badge> : null}
-                  {data.featured ? <Badge tone="ok">Featured</Badge> : null}
+                  {featured ? <Badge tone="ok">Featured</Badge> : null}
                   {dirty ? <Badge tone="warning">{entry.loadedFile === null ? 'New, not saved' : 'Unsaved changes'}</Badge> : null}
                   {count && count.errors > 0 ? <Badge tone="error">{plural(count.errors, 'error')}</Badge> : null}
                   {count && count.warnings > 0 ? <Badge>{plural(count.warnings, 'warning')}</Badge> : null}
