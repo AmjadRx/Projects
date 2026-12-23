@@ -99,10 +99,10 @@
 
 /* High contrast drops the fill and the line that mark a chosen chip, here, on /labs, and over the projects. */
 @media (forced-colors: active) {
-  .ar-filter__btn:is([aria-pressed="true"], [aria-current]) {
+  :is(.ar-filter__btn[aria-pressed="true"], .lb-kinds .ar-filter__btn[aria-current]) {
     forced-color-adjust: none; color: HighlightText; border-color: Highlight; background-color: Highlight; box-shadow: none;
   }
-  .ar-filter__btn:is([aria-pressed="true"], [aria-current]) .ar-filter__n { color: inherit; }
+  :is(.ar-filter__btn[aria-pressed="true"], .lb-kinds .ar-filter__btn[aria-current]) .ar-filter__n { color: inherit; }
 }
 
 /* ---------- An entry's page ---------- */

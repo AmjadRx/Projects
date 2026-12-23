@@ -30,9 +30,9 @@ function Certificate({ honor }: { honor: Honor }) {
   if (items.length === 0) return null;
   const certificates = items.filter((media) => /\bcertificate\b/i.test(`${media.alt} ${media.caption ?? ''}`)).length;
   const label =
-    certificates === items.length
-      ? UI.about.viewCertificate(items.length)
-      : certificates === 0 && items.every((media) => media.kind === 'image')
+    certificates > 0
+      ? UI.about.viewCertificate(certificates)
+      : items.every((media) => media.kind === 'image')
         ? UI.about.viewPicture(items.length)
         : UI.about.viewEvidence;
   return <HonorEvidence items={items} label={label} honor={honor.title.trim()} />;

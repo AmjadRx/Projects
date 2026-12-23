@@ -1,4 +1,4 @@
-import { ArrowUpRight, Download } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Icon from '@/components/sheet/Icon';
 import TextLink from '@/components/sheet/TextLink';
@@ -24,17 +24,16 @@ const MEDIA_KINDS = new Set<EvidenceItem['kind']>(['image', 'model', 'video']);
 /** A picture's width as drawn: two across the page's column of eight from 768 px. */
 const PICTURE_SIZES = '(min-width: 1344px) 384px, (min-width: 1024px) 32vw, (min-width: 768px) 46vw, calc( 100vw - 40px)';
 
-/** The files a browser shows in a tab of its own. It downloads any other. */
+/** The files every browser shows in a tab. Some show a Word file or a table too, and others download it. */
 const SHOWN_IN_A_TAB = new Set(['pdf', 'txt', 'webp', 'png', 'jpg', 'jpeg', 'gif', 'avif', 'svg', 'mp4', 'webm']);
 
-/** Opens the file itself, in a new tab when the browser can show it. It needs no script. */
+/** Opens the file itself in a new tab. It needs no script. */
 function OpenFile({ file, title }: { file: ResolvedFile; title: string }) {
-  const inTab = SHOWN_IN_A_TAB.has(file.ext);
   return (
-    <a href={file.src} target={inTab ? '_blank' : undefined} rel="noopener noreferrer" className="ar-link ar-link--standalone">
+    <a href={file.src} target="_blank" rel="noopener noreferrer" className="ar-link ar-link--standalone">
       <span className="ar-link__text">{UI.evidence.openFile}</span>
-      <span className="ar-sr">{` ${title}, ${inTab ? UI.evidence.newTab : UI.evidence.downloads}`}</span>
-      <Icon icon={inTab ? ArrowUpRight : Download} size={16} />
+      <span className="ar-sr">{` ${title}${SHOWN_IN_A_TAB.has(file.ext) ? `, ${UI.evidence.newTab}` : ''}`}</span>
+      <Icon icon={ArrowUpRight} size={16} />
     </a>
   );
 }

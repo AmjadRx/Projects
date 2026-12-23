@@ -123,7 +123,6 @@ export const UI = {
     /** Opens the file itself; its title and what will happen follow for screen readers. */
     openFile: 'Open file',
     newTab: 'opens in a new tab',
-    downloads: 'downloads the file',
     openLink: 'Open link',
   },
   /** The public feed as Markdown, /portfolio.md (ARCHITECTURE_R4.md 7). */

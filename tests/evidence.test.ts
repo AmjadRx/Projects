@@ -109,10 +109,11 @@ describe('the Evidence section', () => {
     expect(all(offered, /<a href="[^"]*" download="([^"]*)"/g)).toEqual(['photo-wide.webp', 'document.pdf', 'data.csv']);
   });
 
-  it('does not promise a tab for a file the browser downloads', async () => {
+  it('does not promise a tab for a file that many browsers download', async () => {
     const { evidence } = await section([item('file', { media: { src: sample('box.step') } })]);
-    expect(text(evidence)).toContain('Open file Title of file, downloads the file');
-    expect(evidence).not.toContain('target="_blank"');
+    expect(evidence).toContain('target="_blank"');
+    expect(text(evidence)).toContain('Open file Title of file');
+    expect(text(evidence)).not.toContain(UI.evidence.newTab);
   });
 
   it('offers no download for a video on another site', async () => {
@@ -193,7 +194,7 @@ describe('an honors entry with evidence', () => {
   });
 
   it('does not call another picture a certificate', async () => {
-    expect(await control([picture('A certificate'), picture('The logo of the organizer')])).toBe('View evidence : A test honor');
+    expect(await control([picture('A certificate'), picture('The logo of the organizer')])).toBe('View certificate : A test honor');
     expect(await control([picture('The logo of a conference')])).toBe('View picture : A test honor');
     expect(await control([{ kind: 'video', src: sample('clip.mp4') }])).toBe('View evidence : A test honor');
   });

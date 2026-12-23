@@ -4,7 +4,7 @@
  * the Back button, every step works by keyboard, and on a phone the rows stack with nothing scrolling
  * sideways. An entry leads back to the register. With no entry in the content, the page says so.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { slugOf } from '../../lib/labFilter';
 import { pageKind } from '../../lib/schema';
 import { UI } from '../../lib/strings';
@@ -217,6 +217,20 @@ test('the kinds over the projects filter the cards with the domains, one at a ti
   }
   await kinds.getByRole('button', { name: /^Projects/ }).click();
   await expect(cards).toHaveCount(projects.length);
+});
+
+test('high contrast still shows which chips are chosen', async ({ page }) => {
+  test.skip(labs.length === 0, 'no lab entry');
+  await page.setViewportSize({ width: DESKTOP, height: 900 });
+  await page.emulateMedia({ forcedColors: 'active' });
+  const fill = (chip: Locator) => chip.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await open(page, `/labs?term=${slugOf(labs[0].course!.term)}`);
+  const term = page.locator('.lb-tools .ar-filter__btn');
+  expect(await fill(term.and(page.locator('[aria-pressed="true"]')))).not.toBe(await fill(term.and(page.locator('[aria-pressed="false"]')).first()));
+  await open(page, '/projects');
+  const kind = page.locator('.lb-kinds .ar-filter__btn');
+  const chosen = kind.and(page.locator('[aria-current], [aria-pressed="true"]')).first();
+  if ((await chosen.count()) > 0) expect(await fill(chosen)).not.toBe(await fill(kind.filter({ hasText: UI.projects.kinds.lab })));
 });
 
 test('the nav marks Labs on the register and on its entries', async ({ page }) => {
