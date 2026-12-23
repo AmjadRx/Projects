@@ -37,9 +37,10 @@ describe('the index of the seed', () => {
   it('lists every visible project in order with its sheet, as the 1440 board shows Raven', () => {
     const { projects } = siteData();
     const items = groupOf(index, 'Projects');
+    const sheets = projects.length;
     expect(items.map((p) => p.href)).toEqual(projects.map((p) => `/projects/${p.slug}`));
-    expect(items.find((p) => p.label === 'Raven')).toEqual({ label: 'Raven', meta: 'Sheet 2 of 12', href: '/projects/raven' });
-    expect(items[0]).toEqual({ label: 'SCU Pegasus: Design-Build-Vertical Flight', meta: 'Sheet 1 of 12', href: '/projects/dbvf-senior-design' });
+    expect(items.find((p) => p.label === 'Raven')).toEqual({ label: 'Raven', meta: `Sheet 2 of ${sheets}`, href: '/projects/raven' });
+    expect(items[0]).toEqual({ label: 'SCU Pegasus: Design-Build-Vertical Flight', meta: `Sheet 1 of ${sheets}`, href: '/projects/dbvf-senior-design' });
   });
 
   it("lists each project page's headings as sections, named and anchored as the boards have them", () => {
@@ -180,7 +181,8 @@ describe('the index of a site with a hidden project', () => {
   it('reads the fixture, not the seed', () => {
     expect(groupOf(index, 'Sections')).toContainEqual({ label: `Raven: ${SEEN}`, meta: 'Section', href: '/projects/raven#fx-seen' });
     expect(served).toContain(SEEN);
-    expect(groupOf(index, 'Projects')).toHaveLength(12);
+    // The seed's visible projects; the fixture's own is hidden.
+    expect(groupOf(index, 'Projects')).toHaveLength(siteData().projects.length);
   });
 
   it('names nothing of the hidden project: not its slug, its title, or its heading', () => {

@@ -6,7 +6,7 @@
   "role": "Electrical engineer (team project)",
   "timeframe": "Sep 2026 to present",
   "status": "in-progress",
-  "statusLabel": "In design",
+  "statusLabel": "In design; parts selection in progress",
   "maturity": {
     "step": 2,
     "label": "In design (team)"
@@ -37,7 +37,9 @@
     "Six electrical areas, all mine: payload electronics, navigation and GPS, autonomy and physical AI, electrical safety switches and mechanisms, communication and RF, and power distribution",
     "A team of five students: four mechanical engineers and me, a double major in mechanical and electrical engineering",
     "Coordinating with the mechanical engineers on structures and payload",
-    "A team project, credited to the team"
+    "A team project, credited to the team",
+    "Defined the power and safety architecture of the hexacopter in my review of a generic system schematic",
+    "Directed the electrical chapter of the team's final report"
   ],
   "blocks": [
     {
@@ -72,7 +74,32 @@
       "id": "db-e",
       "type": "callout",
       "tone": "status",
-      "md": "Status: in design. Photos, drawings, and results will be added here as the build produces them."
+      "md": "Status: in design. Electronics parts selection is in progress, with picks under evaluation, and the wiring plan is due to VFS in January 2027. Photos, drawings, and results will be added here as the build produces them."
+    },
+    {
+      "id": "db-f",
+      "type": "heading",
+      "text": "Timeline"
+    },
+    {
+      "id": "db-g",
+      "type": "bullets",
+      "heading": "Senior design, step by step",
+      "items": [
+        "Sep to Oct 2026: The team completed the MECH 194 proposal, research, customer needs assessment, and funding proposal, and registered with VFS.",
+        "Oct 2026: Co-built the weighted architecture trade studies with a teammate (airframe, frame, motor, and arm selection) that fed the hexacopter choice.",
+        "Oct to Nov 2026: The team's MECH 194 submissions, among them the letter of intent, the system requirements, the safety form, and the trade-off analysis. I directed the team's trade-off analysis draft on the flight battery and the motor and propeller.",
+        "Nov 2026: Defined the power and safety architecture of the hexacopter in my review of a generic system schematic of the aircraft and its ground station.",
+        "Dec 2026: Directed the electrical chapter of the team's final report: the electrical architecture, the autonomy and software section, the electronics rows of the BOM, and the electrical block diagram.",
+        "Dec 2026: Electronics parts selection (in progress; picks under evaluation).",
+        "Jan 2027: Wiring plan due to VFS; I directed the support for the team's wiring plan.",
+        "Next: The build, then the fly-off."
+      ]
+    },
+    {
+      "id": "db-h",
+      "type": "text",
+      "md": "The aircraft is held to the competition's limits, among them a 25 lb maximum weight with payload, per the VFS RFP."
     }
   ],
   "progress": {
@@ -83,6 +110,10 @@
       },
       {
         "label": "Architecture and trade studies",
+        "state": "done"
+      },
+      {
+        "label": "Detailed design and parts selection",
         "state": "current"
       },
       {

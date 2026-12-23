@@ -22,6 +22,7 @@
   "personal": {
     "name": "Amjad Rehawi",
     "tagline": "Hardware engineer for things that move themselves.",
+    "focusLine": "Signal and power integrity focus, with mechatronics, AI, and automation.",
     "subTagline": "Senior honors double major in Electrical and Mechanical Engineering at Santa Clara University. I work on the hardware that makes machines move on their own: high-voltage battery systems, motor control, embedded firmware, and an electric tilt-rotor aircraft.",
     "location": "Santa Clara, CA",
     "email": "arihawi@scu.edu",
@@ -124,6 +125,25 @@
       "label": "Honors thesis (in progress)"
     }
   ],
+  "log": [
+    {
+      "date": "2026-12-03",
+      "title": "Abstract accepted with publication at ICNS 2027 (IEEE and AIAA)",
+      "md": "\"Origin Is Not Assurance: Screening UAS Communications Equipment for Supply Chain Risk Using Public FCC Authorization Records.\" Presentation in Herndon, Virginia, April 2027."
+    },
+    {
+      "date": "2026-11-21",
+      "title": "4th Place, Sierrathon 2026",
+      "md": "A one-day PCB design competition run by Sierra Circuits with San Jose State University. My entry: an Electronic Dice board in KiCad 10.",
+      "project": "sierrathon-electronic-dice"
+    },
+    {
+      "date": "2026-12-09",
+      "title": "Senior design: the electrical chapter of the team's final report",
+      "md": "Directed the electrical chapter of the team's final report for SCU Pegasus.",
+      "project": "dbvf-senior-design"
+    }
+  ],
   "stats": [
     {
       "value": "504",
@@ -190,7 +210,7 @@
   "about": {
     "heading": "One stack, two domains: electric vehicles and electric aircraft.",
     "paragraphs": [
-      "I am a senior in the University Honors Program at Santa Clara University, graduating in June 2027 with a double major in Electrical and Mechanical Engineering. I learn by building the whole stack, from schematic and firmware to CAD and fabrication.",
+      "I am a senior in the University Honors Program at Santa Clara University, graduating in June 2027 with a double major in Electrical and Mechanical Engineering. I learn by building the whole stack, from schematic and firmware to CAD and fabrication. My depth is moving toward signal and power integrity, with mechatronics, AI, and automation as the breadth.",
       "On Bronco Racing, SCU's Formula SAE Electric team, I programmed the Orion BMS 2 for BR1, the team's first electric formula car, co-designed its shutdown and charging-shutdown circuits, architected the vehicle CAN bus, and hand-soldered a harness of 140+ thermistors whose placement improved thermal-measurement accuracy by about 50 percent. The high-voltage system was designed, built, programmed, and bench-validated. It was not energized at competition, a deliberate safety call. For BR2, the 2027 car, I am the Electrical System Officer and HV Engineer, working with the team across the electrical and tractive-system stack.",
       "At STMicroelectronics I debugged a customer's 3-phase traction inverter on real hardware with Lauterbach JTAG, then independently diagnosed a DC-bus instability and implemented a parallel-capacitor fix, validated under load.",
       "Raven is my flagship project: a tri-tiltrotor eVTOL built on the Flightory Stallion FPV airframe and redesigned in carbon-fiber composite. It is also the flagship aircraft of the stealth AI hardware startup I founded in 2026. FAA Part 107 is in progress."
@@ -311,6 +331,10 @@
           },
           {
             "label": "ARM Assembly"
+          },
+          {
+            "label": "Arduino",
+            "proof": "can-bus-diagnostic-tool"
           }
         ]
       },
@@ -335,6 +359,10 @@
           {
             "label": "Precision soldering and harness fabrication",
             "proof": "fsae-bronco-racing"
+          },
+          {
+            "label": "KiCad 10",
+            "proof": "sierrathon-electronic-dice"
           }
         ]
       },
@@ -356,6 +384,10 @@
           },
           {
             "label": "Fusion 360"
+          },
+          {
+            "label": "User research: field interviews and surveys",
+            "proof": "crossfit-megatrons"
           }
         ]
       },
@@ -401,6 +433,16 @@
           },
           {
             "label": "Firebase and Firestore"
+          },
+          {
+            "label": "FEMM (2D finite element field solver)"
+          },
+          {
+            "label": "IoT sensing",
+            "proof": "smart-plant-care"
+          },
+          {
+            "label": "Machine learning (NASA TESS exoplanet detection)"
           }
         ]
       }
@@ -496,9 +538,24 @@
   ],
   "honors": [
     {
+      "title": "Abstract accepted with publication, ICNS 2027 (IEEE and AIAA)",
+      "year": "2026",
+      "note": "\"Origin Is Not Assurance: Screening UAS Communications Equipment for Supply Chain Risk Using Public FCC Authorization Records.\" On screening drone communications equipment for supply chain risk using public FCC equipment authorization records. Presentation in Herndon, Virginia, April 2027."
+    },
+    {
       "title": "2nd Place and a $1,500 prize, CrossFit Maker Challenge",
       "year": "2026",
       "note": "Team Megatrons (team of 5), sponsored by CrossFit LLC. Top 3 of 17 entries into the production phase."
+    },
+    {
+      "title": "4th Place, Sierrathon 2026",
+      "year": "2026",
+      "note": "A PCB design competition run by Sierra Circuits with San Jose State University. Prize: a Banana Pi BPI-M7 single-board computer."
+    },
+    {
+      "title": "SCU Innovation Fellow, 2026 cohort",
+      "year": "2026",
+      "note": "Santa Clara University."
     },
     {
       "title": "1st Place, Asearis Hackathon",
@@ -513,7 +570,7 @@
     {
       "title": "SolidWorks Certified Professional (CSWP)",
       "year": "2025",
-      "note": "Also SCU MakerLab Certification and the MathWorks Simulink and Simscape Onramps."
+      "note": "Also SCU MakerLab Certification, the MathWorks Simulink and Simscape Onramps, and the Possible Career Accelerator Certificate of Completion (2025)."
     },
     {
       "title": "FIRST Tech Challenge Robotics Team Captain",

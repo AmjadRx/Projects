@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getContent } from '../app/api/content/route';
 import { POST as save } from '../app/api/save/route';
 import { serializeContent, type ContentResponse, type SaveResponse } from '../lib/admin/contract';
-import { adminRequest, FakeGitHub, installFakeGitHub, ROOT, saveBodyFrom, seedFiles, stubAdminEnv } from './admin-github-fake';
+import { adminRequest, FakeGitHub, installFakeGitHub, pushSpareProject, ROOT, saveBodyFrom, seedFiles, stubAdminEnv } from './admin-github-fake';
 
 type Json = Record<string, any>;
 
@@ -343,19 +343,20 @@ describe('POST /api/save: one commit on the draft', () => {
   });
 
   it('adds and removes project files in one commit', async () => {
+    const spare = pushSpareProject(fake);
     const content = await load();
     const copy = fileOf(content, RAVEN);
     copy.slug = 'raven-2';
     copy.visible = false;
     copy.featured = false;
-    const res = await post(saveBodyFrom(content, [{ path: 'content/projects/raven-2.json', data: copy }], ['content/projects/smart-plant-care.json']));
+    const res = await post(saveBodyFrom(content, [{ path: 'content/projects/raven-2.json', data: copy }], [spare]));
     expect(res.status).toBe(200);
     const body = (await res.json()) as SaveResponse;
-    expect(body.changed).toEqual(['content/projects/raven-2.json', 'content/projects/smart-plant-care.json']);
-    expect(fake.log('draft')[0]).toBe('content: add raven-2; remove smart-plant-care');
+    expect(body.changed).toEqual(['content/projects/raven-2.json', spare]);
+    expect(fake.log('draft')[0]).toBe('content: add raven-2; remove spare');
     const files = fake.filesAt('draft');
     expect(files.has('content/projects/raven-2.json')).toBe(true);
-    expect(files.has('content/projects/smart-plant-care.json')).toBe(false);
+    expect(files.has(spare)).toBe(false);
   });
 
   it('refuses with 409 when the draft changed the same file since the editor loaded it', async () => {

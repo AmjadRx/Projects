@@ -85,6 +85,18 @@ export function saveBodyFrom(content: ContentResponse, files: SaveBody['files'],
   return { base: content.head, files, deletes, expected: expectedFrom(content, [...files.map((file) => file.path), ...deletes]) };
 }
 
+/**
+ * Adds a project of the test's own to `main`, a copy of Raven that nothing refers to, and returns
+ * its file: a save that removes it passes the content check. A project of the seed would do only
+ * until the owner points a proof or a build log entry at it.
+ */
+export function pushSpareProject(fake: FakeGitHub): string {
+  const file = 'content/projects/spare.json';
+  const raven = JSON.parse(fake.filesAt('main').get('content/projects/raven.json')!) as object;
+  fake.push('main', { [file]: serializeContent({ ...raven, slug: 'spare', visible: true, featured: false }) });
+  return file;
+}
+
 /** A fake GitHub with the seed on `main`, installed as the global fetch. */
 export function installFakeGitHub(live = 'main'): FakeGitHub {
   const fake = new FakeGitHub();

@@ -33,13 +33,13 @@
     "Custom hardware interface built on an STM32 and an Arduino Uno",
     "Python GUI for real-time monitoring, message filtering, and automated diagnostics",
     "Documented the protocol and wrote user manuals",
-    "Validated on the bench"
+    "Validated on the bench, using the technology used in the vehicle"
   ],
   "blocks": [
     {
       "id": "cb-a",
       "type": "text",
-      "md": "The tool is a custom hardware interface (STM32 and Arduino Uno) between a CAN bus and a computer, with a Python GUI for real-time monitoring, message filtering, and automated diagnostics. I documented the protocol and wrote user manuals for multiple designs. It is validated on the bench."
+      "md": "The tool is a custom hardware interface (STM32 and Arduino Uno) between a CAN bus and a computer, with a Python GUI for real-time monitoring, message filtering, and automated diagnostics. I documented the protocol and wrote user manuals for multiple designs. It is validated on the bench, using the technology used in the vehicle."
     }
   ]
 }
