@@ -1,0 +1,97 @@
+/*
+ * Coursework and labs (ARCHITECTURE_R4.md 4): the register on /labs, the strip that leads to it from
+ * the home page, the chips over the projects, and the header of an entry's page. The register is
+ * drawn as the home page's index is (.hm-index, home.css). Breakpoints are container queries on the
+ * frame: phone under 768 px, desktop from 1024 px.
+ */
+
+/* ---------- The filters ---------- */
+
+.lb-tools { display: grid; gap: var(--space-5); margin-bottom: var(--space-5); }
+.lb-find { display: grid; gap: var(--space-2); justify-self: start; width: min(100%, 420px); }
+.lb-find__label { font-size: 15px; line-height: 1.5; font-weight: 500; color: var(--ink-dim); }
+.lb-find__field {
+  display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); padding: 0 var(--space-3);
+  border: 1px solid var(--ink-mute); border-radius: var(--radius); color: var(--ink-dim);
+  background-color: var(--glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+}
+.lb-find__field:focus-within { outline: var(--focus-width) solid var(--line); outline-offset: var(--focus-offset); }
+/* 16 px, so a phone does not zoom the page when the field takes focus. */
+.lb-find__field input {
+  flex: 1; min-width: 0; height: calc(var(--touch-target) - 2px); padding: 0; border: 0; background: transparent; color: var(--ink);
+  outline: none; font-family: var(--font-sans); font-size: 16px; line-height: 1.2; font-weight: 500;
+}
+/* The terms wrap on a phone too: nothing on /labs scrolls sideways. */
+@container frame (max-width: 767px) { .lb-tools .ar-filter__row { flex-wrap: wrap; overflow-x: visible; } }
+
+/* ---------- The register ---------- */
+
+.lb-reg { padding: 0; overflow: hidden; }
+.lb-reg__head { display: none; }
+.lb-group + .lb-group { border-top: 1px solid var(--ink-mute); }
+.lb-group__title {
+  margin: 0; padding: var(--space-5) var(--space-4) var(--space-3); color: var(--ink);
+  font-size: 21px; line-height: 1.3; font-weight: 600; font-variation-settings: "wdth" 112; font-stretch: 112%;
+}
+.lb-group__list { margin: 0; padding: 0; list-style: none; }
+.lb-group__list li { border-top: 1px solid var(--rule); }
+.lb-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); row-gap: var(--space-1);
+  padding: var(--space-4); align-items: baseline; color: var(--ink); text-decoration: none;
+}
+.lb-row:hover { background-color: color-mix(in srgb, var(--sheet-3) 55%, transparent); }
+.lb-row:focus-visible { outline-offset: -2px; }
+.lb-row__code, .lb-row__term, .lb-row__evidence { font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.lb-row__code { grid-column: 1; grid-row: 1; }
+.lb-row__term { grid-column: 2; grid-row: 1; }
+.lb-row__title { grid-column: 1 / -1; font-size: 17px; line-height: 1.45; font-weight: 600; font-variation-settings: "wdth" 112; font-stretch: 112%; }
+.lb-row__line { grid-column: 1 / -1; max-width: var(--measure); font-size: 15px; line-height: 1.5; color: var(--ink-dim); }
+.lb-row__evidence { grid-column: 1 / -1; }
+.lb-row__go { display: none; color: var(--ink-mute); }
+.lb-row:hover .lb-row__title, .lb-row:hover .lb-row__go { color: var(--line); }
+@container frame (min-width: 1024px) {
+  .lb-reg__head, .lb-row {
+    display: grid; grid-template-columns: 120px minmax(0, 1fr) 136px 96px 24px; column-gap: var(--space-5);
+    padding: var(--space-4) var(--space-5); align-items: center;
+  }
+  .lb-reg__head {
+    padding-top: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--rule);
+    font-family: var(--font-mono); font-size: 13px; line-height: 1.5; letter-spacing: 0.04em; color: var(--ink-mute);
+  }
+  .lb-group__title { padding-left: var(--space-5); padding-right: var(--space-5); }
+  /* Each cell keeps its column whether or not its neighbours print; the line runs under the title. */
+  .lb-row__title { grid-column: 2; grid-row: 1; }
+  .lb-row__term { grid-column: 3; grid-row: 1; }
+  .lb-row__evidence { grid-column: 4; grid-row: 1; }
+  .lb-row__go { display: inline-flex; grid-column: 5; grid-row: 1; justify-self: end; }
+  .lb-row__line { grid-column: 2 / 5; grid-row: 2; max-width: none; }
+}
+.lb-none { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-5); }
+.lb-none p { margin: 0; font-size: 17px; line-height: 1.65; color: var(--ink); }
+
+/* ---------- The strip on the home page ---------- */
+
+.lb-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-5);
+  margin-top: var(--space-7); padding: var(--space-4) var(--space-5);
+}
+.lb-strip__title { margin: 0; font-size: 21px; line-height: 1.3; font-weight: 600; font-variation-settings: "wdth" 112; font-stretch: 112%; color: var(--ink); }
+.lb-strip__n { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.lb-strip .ar-link--standalone { margin-left: auto; }
+@container frame (max-width: 767px) {
+  .lb-strip { display: grid; padding: var(--space-4); }
+  .lb-strip .ar-link--standalone { margin-left: 0; justify-self: start; }
+}
+
+/* ---------- The chips over the projects ---------- */
+
+.lb-kinds { margin-bottom: var(--space-4); }
+.lb-kinds .ar-filter__btn { text-decoration: none; }
+.lb-kinds .ar-filter__btn[aria-current] { color: var(--ink); border-color: var(--line); background-color: var(--sheet-3); box-shadow: inset 0 -2px 0 var(--line); }
+.lb-kinds .ar-filter__btn[aria-current] .ar-filter__n { color: var(--line); }
+.pj-cards__none { margin: var(--space-6) 0 0; }
+
+/* ---------- An entry's page ---------- */
+
+/* While an entry has no photo its cover is a low band, so the course and the reports open the page. */
+.lb-entry .ar-dim--nophoto .ar-well { aspect-ratio: auto; height: 160px; }

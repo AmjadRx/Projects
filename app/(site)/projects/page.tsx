@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { domainFilter, domainKeys } from '@/components/sheet/DomainFilter';
+import { domainFilter, domainKeys, kindFilter } from '@/components/sheet/DomainFilter';
 import ProjectCard, { CARD_SIZES } from '@/components/sheet/ProjectCard';
 import ProjectExplorer from '@/components/sheet/ProjectExplorer';
 import { pageMetadata } from '@/lib/meta';
 import { homeMetaImage } from '@/lib/og/meta';
+import { pageKind } from '@/lib/schema';
 import { navLabel, siteData } from '@/lib/site';
 import { UI } from '@/lib/strings';
 
@@ -14,8 +15,9 @@ export function generateMetadata(): Metadata {
 }
 
 /**
- * Every visible project in sheet order (ARCHITECTURE.md 5; the canvas's Projects board): the
- * heading and one line, the domain filter, and the cards, one column on phones, two from 768 px,
+ * Every visible project and competition in sheet order (ARCHITECTURE.md 5, ARCHITECTURE_R4.md 4.3; the
+ * canvas's Projects board; labs and coursework are on /labs): the heading and one line, the kinds, the
+ * domain filter, and the cards, one column on phones, two from 768 px,
  * three from 1024 px. The cards are drawn here, on the server; ProjectExplorer holds the filter's
  * choice and moves the cards when it changes (motion sheet 7.4), and a filtered-out card leaves no
  * cell. The cards after the first row sit in Suspense boundaries, so the browser hydrates them one
@@ -26,10 +28,11 @@ export function generateMetadata(): Metadata {
 const FIRST_ROW = 3;
 
 export default function ProjectsPage() {
-  const { site, projects } = siteData();
+  const { site, projects, labs } = siteData();
   const heading = navLabel(site, '/projects', 'Projects');
   const items = projects.map((project, i) => ({
     slug: project.slug,
+    kind: pageKind(project),
     domains: domainKeys(project),
     card:
       i < FIRST_ROW ? (
@@ -48,7 +51,13 @@ export default function ProjectsPage() {
         </h1>
         <p className="pj-sub">{UI.projects.line}</p>
       </header>
-      <ProjectExplorer gridId="project-grid" filter={domainFilter(projects)} items={items} />
+      <ProjectExplorer
+        gridId="project-grid"
+        kinds={kindFilter(projects, labs.length)}
+        filter={domainFilter(projects)}
+        none={UI.projects.none}
+        items={items}
+      />
     </section>
   );
 }

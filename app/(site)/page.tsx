@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Hero from '@/components/home/Hero';
-import { AboutTeaser, ContactCall, NowList, Readouts, SelectedWork, Thesis, ToolsStrip } from '@/components/home/HomeSections';
+import { AboutTeaser, ContactCall, LabsStrip, NowList, Readouts, SelectedWork, Thesis, ToolsStrip } from '@/components/home/HomeSections';
 import { JsonLd, pageMetadata } from '@/lib/meta';
 import { homeMetaImage } from '@/lib/og/meta';
 import { siteData } from '@/lib/site';
@@ -21,13 +21,13 @@ export function generateMetadata(): Metadata {
  * at once.
  */
 export default function HomePage() {
-  const { site, projects, resolveLink } = siteData();
+  const { site, pages, projects, labs, resolveLink } = siteData();
   return (
     <>
       <JsonLd data={personJsonLd(site)} />
       <Hero site={site} projects={projects} />
       <Suspense>
-        <Readouts stats={site.stats} resolveLink={resolveLink} projects={projects} />
+        <Readouts stats={site.stats} resolveLink={resolveLink} projects={pages} />
       </Suspense>
       <Suspense>
         <Thesis thesis={site.thesis} />
@@ -37,6 +37,7 @@ export default function HomePage() {
       </Suspense>
       <Suspense>
         <SelectedWork projects={projects} />
+        <LabsStrip count={labs.length} />
       </Suspense>
       <Suspense>
         <AboutTeaser site={site} />

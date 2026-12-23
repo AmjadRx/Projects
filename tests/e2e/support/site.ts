@@ -1,11 +1,13 @@
 /**
  * What the suite visits, read from the content the site is built from (lib/content.ts, which
  * follows SITE_CONTENT_DIR as the build does): every public route of ARCHITECTURE.md 5, each
- * visible project page in the site's order, and an address that is no page at all. A hidden
+ * visible project and lab page in the site's order, and an address that is no page at all. A hidden
  * project has no page, so it is not visited; the build tests (tests/build/hiding.test.ts) prove it
  * leaves no trace.
  */
 import { loadPublicProjects, loadSite } from '../../../lib/content';
+import { inRegisterOrder } from '../../../lib/labs';
+import { isCoursePage } from '../../../lib/schema';
 import { THEME_COOKIE, THEMES, themeFromSetting, type Theme } from '../../../lib/theme';
 
 export { THEME_COOKIE, THEMES, type Theme };
@@ -25,12 +27,16 @@ export const NOT_FOUND_PATH = '/e2e-no-such-sheet';
 export const NOT_FOUND_PROJECT_PATH = '/projects/e2e-no-such-project';
 
 export const site = loadSite();
-export const projects = loadPublicProjects();
+/** Every visible page of content/projects/, the ones on the projects index, and the entries of /labs. */
+export const pages = loadPublicProjects();
+export const projects = pages.filter((page) => !isCoursePage(page));
+export const labs = inRegisterOrder(pages.filter(isCoursePage));
 
 export const ROUTES: Route[] = [
   { name: 'home', path: '/', status: 200 },
   { name: 'projects', path: '/projects', status: 200 },
-  ...projects.map((project) => ({ name: `project ${project.slug}`, path: `/projects/${project.slug}`, status: 200 })),
+  { name: 'labs', path: '/labs', status: 200 },
+  ...pages.map((page) => ({ name: `project ${page.slug}`, path: `/projects/${page.slug}`, status: 200 })),
   { name: 'about', path: '/about', status: 200 },
   { name: 'experience', path: '/experience', status: 200 },
   { name: 'log', path: '/log', status: 200 },
@@ -51,10 +57,10 @@ function galleryItems(block: unknown): number {
   return items.filter((item) => typeof item?.src === 'string' && item.src.trim() !== '').length;
 }
 
-/** The visible project pages that show a gallery. */
-export const GALLERY_PAGES: Route[] = projects
-  .filter((project) => project.blocks.some((block) => galleryItems(block) > 0))
-  .map((project) => ({ name: `project ${project.slug}`, path: `/projects/${project.slug}`, status: 200 }));
+/** The visible pages that show a gallery. */
+export const GALLERY_PAGES: Route[] = pages
+  .filter((page) => page.blocks.some((block) => galleryItems(block) > 0))
+  .map((page) => ({ name: `project ${page.slug}`, path: `/projects/${page.slug}`, status: 200 }));
 
 /** The four widths of ARCHITECTURE.md 15, item 4. */
 export const WIDTHS = [390, 768, 1024, 1440] as const;

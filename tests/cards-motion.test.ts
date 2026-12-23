@@ -22,7 +22,7 @@ import CardShell from '../components/sheet/CardShell';
 import DimensionCallouts from '../components/sheet/DimensionCallouts';
 import { plateStyle, slotGeometry } from '../components/sheet/callouts';
 import { joinCoverRun } from '../components/sheet/coverRun';
-import { domainFilter, domainKeys, domainOptions } from '../components/sheet/DomainFilter';
+import { domainFilter, domainKeys, domainOptions, kindFilter } from '../components/sheet/DomainFilter';
 import ProjectExplorer from '../components/sheet/ProjectExplorer';
 
 // The client components read the route (useMotionOk) and the router (CardShell).
@@ -271,8 +271,9 @@ describe('the domain filter (motion sheet 7.4)', () => {
   it("builds the filter's words on the server", () => {
     const filter = domainFilter(projects);
     expect(filter.label).toBe(UI.projects.filterLabel);
-    expect(filter.all).toEqual({ label: UI.projects.filterAll, count: 3, result: UI.projects.count(3, 3) });
-    expect(filter.options[0]).toEqual({ key: 'embedded', label: 'Embedded', count: 2, result: UI.projects.count(2, 3) });
+    expect(filter.all).toEqual({ label: UI.projects.filterAll, count: 3 });
+    expect(filter.options[0]).toEqual({ key: 'embedded', label: 'Embedded', count: 2 });
+    expect(filter.results).toEqual([0, 1, 2, 3].map((n) => UI.projects.count(n, 3)));
     expect(filter.options.map((o) => o.key)).toEqual(domainOptions(projects).map((o) => o.key));
     expect(domainKeys({ domain: 'Embedded, embedded, EMBEDDED' })).toEqual(['embedded']);
   });
@@ -281,8 +282,10 @@ describe('the domain filter (motion sheet 7.4)', () => {
     const html = renderToString(
       createElement(ProjectExplorer, {
         gridId: 'project-grid',
+        kinds: kindFilter([], 0),
         filter: domainFilter(projects),
-        items: projects.map((p) => ({ slug: p.slug, domains: domainKeys(p), card: createElement('article', null, `card ${p.slug}`) })),
+        none: UI.projects.none,
+        items: projects.map((p) => ({ slug: p.slug, kind: 'project', domains: domainKeys(p), card: createElement('article', null, `card ${p.slug}`) })),
       }),
     );
     for (const p of projects) expect(html).toContain(`card ${p.slug}`);

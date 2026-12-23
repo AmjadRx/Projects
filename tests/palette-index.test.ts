@@ -31,7 +31,7 @@ describe('the index of the seed', () => {
       ...site.nav.map((item) => ({ label: item.label, meta: 'Page', href: item.href })),
     ]);
     expect(index.pages).toEqual(site.nav.map((item) => item.label));
-    expect(index.pages).toEqual(['Projects', 'About', 'Experience', 'Build log', 'Contact']);
+    expect(index.pages).toEqual(['Projects', 'Labs', 'About', 'Experience', 'Build log', 'Contact']);
   });
 
   it('lists every visible project in order with its sheet, as the 1440 board shows Raven', () => {
@@ -104,6 +104,7 @@ describe('the sections of a project page', () => {
     const index = buildPaletteIndex({
       site,
       resolveLink,
+      labs: [],
       projects: [{ ...raven, blocks: [{ id: 'a b#c', type: 'heading', text: 'Odd' }] }],
     });
     expect(groupOf(index, 'Sections')).toEqual([{ label: 'Raven: Odd', meta: 'Section', href: '/projects/raven#a%20b%23c' }]);
@@ -193,7 +194,7 @@ describe('the index of a site with a hidden project', () => {
   });
 
   it('drops the nav item that leads to it, and keeps the empty heading out', () => {
-    expect(groupOf(index, 'Pages').map((p) => p.label)).toEqual(['Home', 'Projects', 'About', 'Experience', 'Build log', 'Contact']);
+    expect(groupOf(index, 'Pages').map((p) => p.label)).toEqual(['Home', 'Projects', 'Labs', 'About', 'Experience', 'Build log', 'Contact']);
     expect(index.pages).not.toContain('Fixture nav item');
     expect(served).not.toContain('fx-empty-heading');
   });

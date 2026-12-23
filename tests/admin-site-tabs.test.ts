@@ -151,7 +151,7 @@ describe('proofs and page links', () => {
 
   it('list the site routes and visible projects only', () => {
     const choices = pageChoices(PROJECTS);
-    expect(choices.pages.map((c) => c.value)).toEqual(['/', '/about', '/experience', '/projects', '/log', '/contact']);
+    expect(choices.pages.map((c) => c.value)).toEqual(['/', '/about', '/experience', '/projects', '/labs', '/log', '/contact']);
     expect(choices.projects.map((c) => c.value)).toEqual(['/projects/raven', '/projects/palmsync']);
     expect(choices.projects[0].label).toBe('Raven (/projects/raven)');
     expect([...choices.visible]).toEqual(['raven', 'palmsync']);

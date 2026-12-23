@@ -96,6 +96,37 @@ export const UI = {
     /** The line under the heading and the filter's count, in the Projects boards' words (Site.dc.html). */
     line: 'Every project in sheet order. Filter by domain.',
     count: (shown: number, total: number) => `${shown} of ${total} projects`,
+    /** The chips over the domain filter: the kinds of page on the index, and the way to /labs. */
+    kindLabel: 'Filter by kind',
+    kinds: { project: 'Projects', competition: 'Competitions', lab: 'Labs' },
+    /** The filters together leave no card. */
+    none: 'No project matches both filters.',
+  },
+  /** /labs, its entries' pages, and the strip on the home page (ARCHITECTURE_R4.md 4). */
+  labs: {
+    title: 'Coursework and labs',
+    line: 'Every entry by discipline, newest term first.',
+    /** In place of the register while it has no entry. */
+    empty: 'Entries are being added.',
+    termLabel: 'Filter by term',
+    allTerms: 'All terms',
+    textLabel: 'Filter by text',
+    count: (shown: number, total: number) => `${shown} of ${total} entries`,
+    entries: (n: number) => (n === 1 ? '1 entry' : `${n} entries`),
+    none: 'No entry matches these filters.',
+    clear: 'Clear the filters',
+    /** The register's column heads, and the cells of an entry's title block. */
+    code: 'Code',
+    course: 'Course',
+    term: 'Term',
+    tools: 'Tools',
+    evidence: 'Evidence',
+    evidenceCount: (n: number) => (n === 1 ? '1 item' : `${n} items`),
+    /** The links at the foot of an entry's page, and their line. */
+    pager: 'Previous and next entry',
+    entryOf: (n: number, total: number) => `Entry ${n} of ${total}`,
+    /** The strip's link to /labs. */
+    all: 'All entries',
   },
   /**
    * The project card: the cue on a featured card, the tag on a cover that is a video or a model, and
@@ -190,7 +221,7 @@ export const UI = {
     /** The list of results, for assistive technology. */
     results: 'Results',
     close: 'Close',
-    groups: { pages: 'Pages', projects: 'Projects', sections: 'Sections' },
+    groups: { pages: 'Pages', projects: 'Projects', labs: 'Labs', sections: 'Sections' },
     /** The line beside a result: a page, a section of a project page (a project shows its sheet). */
     page: 'Page',
     section: 'Section',

@@ -45,7 +45,7 @@ export interface Finding {
   file: string;
   /** The field path inside the file ("stats[2].proof"), or "line 12" for Markdown. */
   path: string;
-  /** A public rule id, or BLOCKLIST, PROOF, SCHEMA, SLUG, JSON, MEDIA, EVIDENCE, INTERNAL-LINK. */
+  /** A public rule id, or BLOCKLIST, PROOF, SCHEMA, SLUG, JSON, MEDIA, EVIDENCE, TERM, INTERNAL-LINK. */
   rule: string;
   message: string;
   severity: 'error' | 'warning';
@@ -237,7 +237,7 @@ function composedProjectStrings(project: Project): { path: string; text: string 
 // ---------------------------------------------------------------------------------------------
 
 /** The public routes that exist apart from project pages (ARCHITECTURE.md section 5). */
-export const STATIC_ROUTES: readonly string[] = ['/', '/about', '/experience', '/projects', '/log', '/contact'];
+export const STATIC_ROUTES: readonly string[] = ['/', '/about', '/experience', '/projects', '/labs', '/log', '/contact'];
 
 /** True when an internal path names a page the site renders. Hidden projects do not count. */
 export function resolvesToPage(href: string, visibleSlugs: ReadonlySet<string>): boolean {
@@ -550,6 +550,18 @@ function evidenceFindings(content: ValidContent): Finding[] {
   return out;
 }
 
+/** A course's term as /labs can put it in order: a season and a year. */
+export const TERM = /^(winter|spring|summer|fall) (\d{4})$/i;
+
+/** A term written another way still shows, but the register cannot place it in time. */
+function termFindings(content: ValidContent): Finding[] {
+  return content.projectFiles.flatMap(({ file, project }) =>
+    project.course && !TERM.test(project.course.term.trim())
+      ? [{ file, path: 'course.term', rule: 'TERM', message: 'Write the term as a season and a year, such as "Fall 2024". /labs lists any other term last.', severity: 'warning' as const }]
+      : [],
+  );
+}
+
 /** Links into this site's own repository fail the check (docs/V3_PLAN.md D-22). */
 function repositoryLinkFindings(file: string, value: unknown, repository: string | undefined): Finding[] {
   if (!repository) return [];
@@ -670,6 +682,7 @@ export function lintContent(content: ValidContent, options: CheckOptions): Findi
   findings.push(...proofFindings(content.site, slugs, visibleSlugs, content.siteFile));
   findings.push(...copyFindings(content));
   findings.push(...evidenceFindings(content));
+  findings.push(...termFindings(content));
   const files = [
     { file: content.siteFile, value: content.site as unknown },
     ...content.projectFiles.map(({ file, project }) => ({ file, value: project as unknown })),

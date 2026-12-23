@@ -1,7 +1,9 @@
 import { domainKey, projectDomains } from '@/lib/format';
 import { UI } from '@/lib/strings';
 import type { Project } from '@/lib/types';
+import { pageKind } from '@/lib/schema';
 import type { FilterOption, FilterWords } from './FilterBar';
+import type { KindWords } from './KindBar';
 
 /**
  * A domain's label in sentence case without changing its words: a spelling from the content that
@@ -20,7 +22,7 @@ function domainLabel(spellings: string[]): string {
  * The projects' domains as filter options (docs/V3_PLAN.md Q-11): the comma-separated `domain`
  * values, grouped without regard to case, the most used first, then by name, as the design shows.
  */
-export function domainOptions(projects: Pick<Project, 'domain'>[]): Omit<FilterOption, 'result'>[] {
+export function domainOptions(projects: Pick<Project, 'domain'>[]): FilterOption[] {
   const map = new Map<string, { key: string; spellings: string[]; count: number }>();
   for (const project of projects) {
     const seen = new Set<string>();
@@ -53,7 +55,22 @@ export function domainFilter(projects: Pick<Project, 'domain'>[]): FilterWords {
   const total = projects.length;
   return {
     label: UI.projects.filterLabel,
-    all: { label: UI.projects.filterAll, count: total, result: UI.projects.count(total, total) },
-    options: domainOptions(projects).map((option) => ({ ...option, result: UI.projects.count(option.count, total) })),
+    all: { label: UI.projects.filterAll, count: total },
+    options: domainOptions(projects),
+    results: Array.from({ length: total + 1 }, (_, n) => UI.projects.count(n, total)),
+  };
+}
+
+/** The chips over that filter (KindBar's props): the kinds that have a page, and the lab entries. */
+export function kindFilter(projects: Pick<Project, 'kind'>[], labs: number): KindWords {
+  const options = (['project', 'competition'] as const).map((key) => ({
+    key,
+    label: UI.projects.kinds[key],
+    count: projects.filter((project) => pageKind(project) === key).length,
+  }));
+  return {
+    label: UI.projects.kindLabel,
+    options: options.filter((option) => option.count > 0),
+    ...(labs > 0 ? { labs: { label: UI.projects.kinds.lab, count: labs, href: '/labs' } } : {}),
   };
 }

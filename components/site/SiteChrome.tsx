@@ -30,7 +30,7 @@ const MAIN_ID = 'main';
  * so no page takes part in it.
  */
 export default function SiteChrome({ children }: { children: ReactNode }) {
-  const { site, projects, resolveLink } = siteData();
+  const { site, pages, labs, resolveLink } = siteData();
   const { personal, settings } = site;
   const theme = themeFromSetting(settings.themeDefault);
 
@@ -44,6 +44,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
         <Nav
           name={personal.name}
           items={navItemsFor(site, resolveLink)}
+          labPaths={labs.map((lab) => `/projects/${lab.slug}`)}
           socials={socialLinksFor(site, 'nav')}
           availability={settings.showAvailabilityBadge ? personal.availability : undefined}
           theme={theme}
@@ -57,7 +58,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
             tagline={personal.tagline}
             email={personal.email}
             socials={socialLinksFor(site, 'footer')}
-            updated={lastContentUpdate(projects.map((p) => p.slug))}
+            updated={lastContentUpdate(pages.map((p) => p.slug))}
             year={new Date().getFullYear()}
             credits={settings.background === 'sky'}
           />

@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gpaText, hasText, isGpaFact, statText, statusText } from '../../lib/format';
-import { isKnownBlock } from '../../lib/schema';
+import { inRegisterOrder } from '../../lib/labs';
+import { isCoursePage, isKnownBlock } from '../../lib/schema';
 import { UI } from '../../lib/strings';
 import type { Block, Project, Site } from '../../lib/types';
 
@@ -21,11 +22,14 @@ const distName = '.next-fidelity-test';
 const appOut = path.join(root, distName, 'server', 'app');
 
 const site: Site = JSON.parse(fs.readFileSync(path.join(root, 'content', 'site.json'), 'utf8'));
-const projects: Project[] = fs
+/** Every visible page, then the two collections it belongs to. */
+const pages: Project[] = fs
   .readdirSync(path.join(root, 'content', 'projects'))
   .map((name) => JSON.parse(fs.readFileSync(path.join(root, 'content', 'projects', name), 'utf8')) as Project)
   .filter((p) => p.visible)
   .sort((a, b) => a.order - b.order);
+const projects = pages.filter((p) => !isCoursePage(p));
+const labs = inRegisterOrder(pages.filter(isCoursePage));
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -292,7 +296,7 @@ describe('every page renders the content exactly', () => {
 
   it('shared frame: name, nav, footer tagline, email, and footer links on every page', () => {
     const footerLinks = site.socialLinks.filter((l) => l.showInFooter && !l.url.startsWith('mailto:')).map((l) => l.label);
-    for (const route of ['/', '/projects', '/about', '/experience', '/log', '/contact']) {
+    for (const route of ['/', '/projects', '/labs', '/about', '/experience', '/log', '/contact']) {
       const expected = [site.personal.name, ...site.nav.map((n) => n.label), site.personal.tagline, site.personal.email, ...footerLinks];
       expect(missing(pageText(route), expected), route).toEqual([]);
     }
@@ -413,9 +417,40 @@ describe('every page renders the content exactly', () => {
         }
       }
     };
-    projects.forEach((p) => walk(p.blocks, p));
+    pages.forEach((p) => walk(p.blocks, p));
     expect(expected.length).toBeGreaterThan(0);
     expect(missing(pageText('/log'), expected)).toEqual([]);
+  });
+
+  it('labs: every entry in the static HTML, in the order of the register, and none on the projects index', () => {
+    const main = mainHtml('/labs');
+    if (labs.length === 0) {
+      expect(textOf(main)).toContain(UI.labs.empty);
+      expect(rawHtml('/')).not.toContain('id="labs-title"');
+      return;
+    }
+    // The rows come with the page: only the small part that reads the address waits for a script.
+    const addresses = [...main.matchAll(/<a class="lb-row" href="([^"]+)"/g)].map((m) => m[1]);
+    expect(addresses).toEqual(labs.map((lab) => `/projects/${lab.slug}`));
+    const expected = labs.flatMap((lab) => [lab.course!.code, lab.course!.title, lab.course!.term, lab.pitch, lab.domain]);
+    expect(missing(textOf(main), expected)).toEqual([]);
+    for (const lab of labs) expect(mainHtml('/projects'), lab.slug).not.toContain(`/projects/${lab.slug}"`);
+    expect(pageText('/')).toContain(`${UI.labs.title}${UI.labs.entries(labs.length)}`);
+  });
+
+  it("an entry's page: the course, the term, the tools, the pitch, the highlights and every block, in order, and no status", () => {
+    labs.forEach((lab, index) => {
+      const route = `/projects/${lab.slug}`;
+      const main = textOf(mainHtml(route));
+      const { code, title, term, tools = [] } = lab.course!;
+      const order = [UI.labs.title, lab.title, lab.subtitle, title, code, term, tools.join(', '), lab.pitch, lab.highlights.find(hasText) ?? ''];
+      expect(outOfOrder(main, order), lab.slug).toBeNull();
+      expect(missing(main, [...lab.highlights, ...blockStrings(lab.blocks)]), lab.slug).toEqual([]);
+      const block = textOf(/<dl\b[\s\S]*?<\/dl>/.exec(mainHtml(route))?.[0] ?? '');
+      expect(block, lab.slug).not.toContain(statusText(lab));
+      const neighbours = [index > 0 ? index : 0, index < labs.length - 1 ? index + 2 : 0].filter(Boolean);
+      expect(missing(main, neighbours.map((n) => UI.labs.entryOf(n, labs.length))), lab.slug).toEqual([]);
+    });
   });
 
   it('contact: heading, body, email, the contact links, the resume request, the location, in that order', () => {
@@ -436,7 +471,7 @@ describe('every page renders the content exactly', () => {
   it('prints the GPA only as its label and value together', () => {
     const gpa = gpaText(site.personal);
     if (!gpa) return;
-    for (const route of ['/', '/projects', '/about', '/experience', '/log', '/contact', ...projects.map((p) => `/projects/${p.slug}`)]) {
+    for (const route of ['/', '/projects', '/labs', '/about', '/experience', '/log', '/contact', ...pages.map((p) => `/projects/${p.slug}`)]) {
       const text = pageText(route);
       const bare = text.split(site.personal.gpa).length - 1;
       const labelled = text.split(gpa).length - 1;

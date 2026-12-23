@@ -35,12 +35,15 @@ const SOCIAL_ICONS: Record<string, LucideIcon> = {
 export default function Nav({
   name,
   items,
+  labPaths,
   socials,
   availability,
   theme,
 }: {
   name: string;
   items: NavItem[];
+  /** The addresses of the lab entries, which the nav marks as Labs (NavLinks). */
+  labPaths: readonly string[];
   /** socialLinksFor(site, 'nav'). */
   socials: SocialLink[];
   /** The hiring line for the phone menu, only when the setting shows it. */
@@ -62,7 +65,7 @@ export default function Nav({
           {name}
         </Link>
         <nav aria-label={UI.site.primaryNav}>
-          <NavLinks items={items} />
+          <NavLinks items={items} labPaths={labPaths} />
         </nav>
         <div className="ar-nav__tools">
           {socials.map((social) => (
@@ -87,6 +90,7 @@ export default function Nav({
           <MobileMenu
             name={name}
             items={items}
+            labPaths={labPaths}
             socials={socials.map((s) => ({ label: s.label, url: s.url, external: /^https?:\/\//i.test(s.url) }))}
             availability={hasText(availability) ? availability : undefined}
             labels={{ menu: UI.site.menu, close: UI.site.close, nav: UI.site.primaryNav, theme: themeLabels }}

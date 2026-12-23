@@ -19,6 +19,7 @@ vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font', classNam
 const PAGES = {
   '/': '../app/(site)/page',
   '/projects': '../app/(site)/projects/page',
+  '/labs': '../app/(site)/labs/page',
   '/about': '../app/(site)/about/page',
   '/experience': '../app/(site)/experience/page',
   '/log': '../app/(site)/log/page',
@@ -103,9 +104,7 @@ describe('with a hidden project and emptied fields', () => {
   it('numbers the sheets among the visible projects only', () => {
     const visible = app.site.siteData().projects;
     visible.forEach((p, i) => {
-      const card = app.cards.siteProjectCard(p.slug)!;
-      expect(card.sheet).toBe(i + 1);
-      expect(card.sheets).toBe(visible.length);
+      expect(app.cards.siteProjectCard(p.slug)).toMatchObject({ kind: 'project', sheet: i + 1, sheets: visible.length });
     });
   });
 
@@ -160,10 +159,11 @@ describe('with a hidden project and emptied fields', () => {
 
   it('lists only the visible pages in the sitemap, and no private path in it or in robots.txt', () => {
     const urls = app.sitemap().map((entry) => entry.url);
-    const visible = app.site.siteData().projects.map((p) => `https://amjadrehawi.com/projects/${p.slug}`);
+    const { projects, labs } = app.site.siteData();
+    const visible = [...projects, ...labs].map((p) => `https://amjadrehawi.com/projects/${p.slug}`);
     expect(urls).toEqual([
       'https://amjadrehawi.com',
-      ...['/projects', '/about', '/experience', '/log', '/contact'].map((r) => `https://amjadrehawi.com${r}`),
+      ...['/projects', '/labs', '/about', '/experience', '/log', '/contact'].map((r) => `https://amjadrehawi.com${r}`),
       ...visible,
     ]);
     const robots = JSON.stringify(app.robots());
@@ -222,8 +222,11 @@ describe('with the GPA and every field present (plus a hidden project)', () => {
       const image = (m.openGraph as any).images[0];
       expect(image.url.startsWith(`/projects/${slug}/opengraph-image-`)).toBe(true);
       expect(image.alt.startsWith(`${card.title}.`)).toBe(true);
-      if (card.role) expect(image.alt).toContain(`Role: ${card.role}.`);
-      if (card.maturity) expect(image.alt).toContain(`Maturity: ${card.maturity.label}`);
+      if (card.kind === 'course') expect(image.alt).toContain(`Term: ${card.term}.`);
+      else {
+        if (card.role) expect(image.alt).toContain(`Role: ${card.role}.`);
+        if (card.maturity) expect(image.alt).toContain(`Maturity: ${card.maturity.label}`);
+      }
     }
     // The root layout names no image: pages that name none get the home image file and its alt.
     const root = app.layout.generateMetadata();
@@ -237,16 +240,16 @@ describe('with the GPA and every field present (plus a hidden project)', () => {
   it('prints the GPA only as "Major GPA 3.65" in the metadata, the JSON-LD, the manifest, and the images', async () => {
     expect(gpaOnlyLabelled(['GPA 3.65'])).toBe(false);
     expect(gpaOnlyLabelled(['Major GPA 3.65', 'nothing'])).toBe(true);
-    const { site, projects } = app.site.siteData();
+    const { site, pages } = app.site.siteData();
     const strings = [
       ...(await allMetadata(app)).flatMap(([, m]) => stringsOf(m)),
       ...stringsOf(app.layout.generateMetadata()),
       ...stringsOf(app.data.personJsonLd(site)),
-      ...projects.flatMap((p) => stringsOf(app.data.creativeWorkJsonLd(site, p, app.history.projectRevDate(p.slug)))),
+      ...pages.flatMap((p) => stringsOf(app.data.creativeWorkJsonLd(site, p, app.history.projectRevDate(p.slug)))),
       ...stringsOf(app.manifest()),
       ...stringsOf(app.sitemap()),
       app.homeImage.alt,
-      ...[app.cards.siteHomeCard(), ...projects.map((p) => app.cards.siteProjectCard(p.slug)!)].flatMap((card) => app.sheet.drawnText(card)),
+      ...[app.cards.siteHomeCard(), ...pages.map((p) => app.cards.siteProjectCard(p.slug)!)].flatMap((card) => app.sheet.drawnText(card)),
     ];
     expect(strings.length).toBeGreaterThan(100);
     expect(gpaOnlyLabelled(strings)).toBe(true);

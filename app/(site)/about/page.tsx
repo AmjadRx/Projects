@@ -24,7 +24,7 @@ const HEADSHOT_SIZES = '(min-width: 1024px) 384px, 240px';
  * and the facts from 1024 px, then the three sections.
  */
 export default function AboutPage() {
-  const { site, projects, resolveLink } = siteData();
+  const { site, pages, resolveLink } = siteData();
   const { about, personal } = site;
   const headshot = resolveMedia(about.headshot);
   const still = headshot ? (headshot.kind === 'image' ? headshot.file.src : headshot.poster?.src) : undefined;
@@ -100,7 +100,7 @@ export default function AboutPage() {
               {UI.about.skills}
             </h2>
             <Glass>
-              <BomTable skills={site.skills} projects={projects} resolveLink={resolveLink} />
+              <BomTable skills={site.skills} projects={pages} resolveLink={resolveLink} />
             </Glass>
           </section>
         ) : null}

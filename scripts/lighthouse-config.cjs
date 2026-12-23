@@ -49,7 +49,7 @@ const THEMES = ['blueprint', 'whiteprint'];
 const THEME_COOKIE = 'theme';
 
 /** The public routes of ARCHITECTURE.md 5 besides the project pages. */
-const STATIC_ROUTES = ['/', '/projects', '/about', '/experience', '/log', '/contact'];
+const STATIC_ROUTES = ['/', '/projects', '/labs', '/about', '/experience', '/log', '/contact'];
 
 /** ARCHITECTURE.md 9, in the units Lighthouse reports. */
 const BUDGETS = Object.freeze({

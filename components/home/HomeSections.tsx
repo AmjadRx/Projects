@@ -20,7 +20,8 @@ import { cn } from '@/lib/utils';
 
 /**
  * The home page sections after the hero, in the order of ARCHITECTURE.md 5 and the canvas's
- * Main board: readouts, thesis, now, selected work, about teaser, tools strip, contact call.
+ * Main board: readouts, thesis, now, selected work (with the labs strip of ARCHITECTURE_R4.md 4.3 at
+ * its foot), about teaser, tools strip, contact call.
  * Three pieces move, each a small client leaf whose Motion+ code loads on demand as it nears the
  * view (DESIGN_DIRECTION.md 6.4): the readouts count up once (AnimateNumber), the featured cards
  * are a Carousel on a phone, and the tools strip is a Ticker from 768 px. The server draws each one
@@ -210,6 +211,24 @@ export function SelectedWork({ projects }: { projects: Project[] }) {
             </div>
           </div>
         ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** The strip under the projects that leads to /labs, with its number of entries. No entry, no strip. */
+export function LabsStrip({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <section className="hm-wrap" aria-labelledby="labs-title">
+      <div className="lb-strip ar-glass">
+        <h2 className="lb-strip__title" id="labs-title">
+          {UI.labs.title}
+        </h2>
+        <p className="lb-strip__n">{UI.labs.entries(count)}</p>
+        <TextLink href="/labs" variant="standalone">
+          {UI.labs.all}
+        </TextLink>
       </div>
     </section>
   );

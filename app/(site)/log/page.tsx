@@ -22,8 +22,8 @@ export function generateMetadata(): Metadata {
  * With no entry at all the page says so and points to the projects (the States board).
  */
 export default function LogPage() {
-  const { site, projects, resolveLink } = siteData();
-  const rows: RevisionRow[] = mergedLog(projects, site.log).map((entry) => ({
+  const { site, pages, resolveLink } = siteData();
+  const rows: RevisionRow[] = mergedLog(pages, site.log).map((entry) => ({
     key: entry.key,
     date: entry.date,
     title: entry.title,

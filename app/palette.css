@@ -26,10 +26,14 @@
 /* site: the bundle shows the button from 1024 px only, but the Palette boards open the palette on a
    phone (390 px, with its Close button), so under 1024 px the button stays as its icon alone, a
    44 px square beside Menu (the row is fitted to it below); the shortcut it names joins it from
-   1024 px, the word from 1280 px. */
+   1120 px, the word from 1280 px. Between 1024 and 1120 px the nav's six links and the theme toggle
+   need the shortcut's room, and a little of the links' own spacing. */
 .ar-nav__search { min-width: var(--touch-target); }
 .ar-nav__search .ar-nav__kbd { display: none; }
-@container frame (min-width: 1024px) {
+@container frame (min-width: 1024px) and (max-width: 1119px) {
+  .ar-nav__links { gap: var(--space-3); }
+}
+@container frame (min-width: 1120px) {
   .ar-nav__search .ar-nav__kbd { display: inline; }
 }
 @container frame (min-width: 1280px) {

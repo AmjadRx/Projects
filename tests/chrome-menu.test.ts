@@ -93,7 +93,7 @@ let root: Root | null = null;
 let frame: HTMLElement;
 let frameWidth = 390;
 
-const menu = () => h(MobileMenu, { name: 'Name', items: ITEMS, socials: [], labels: LABELS, initialTheme: 'blueprint' as const });
+const menu = () => h(MobileMenu, { name: 'Name', items: ITEMS, labPaths: [], socials: [], labels: LABELS, initialTheme: 'blueprint' as const });
 const menuButton = () => frame.querySelector<HTMLButtonElement>('.ar-menubtn')!;
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
 const closeButton = () => dialog()!.querySelector<HTMLButtonElement>('.ar-menubtn')!;
