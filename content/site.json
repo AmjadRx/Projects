@@ -543,7 +543,15 @@
     {
       "title": "Abstract accepted with publication, ICNS 2027 (IEEE and AIAA)",
       "year": "2026",
-      "note": "\"Origin Is Not Assurance: Screening UAS Communications Equipment for Supply Chain Risk Using Public FCC Authorization Records.\" On screening drone communications equipment for supply chain risk using public FCC equipment authorization records. Presentation in Herndon, Virginia, April 2027."
+      "note": "\"Origin Is Not Assurance: Screening UAS Communications Equipment for Supply Chain Risk Using Public FCC Authorization Records.\" On screening drone communications equipment for supply chain risk using public FCC equipment authorization records. Presentation in Herndon, Virginia, April 2027.",
+      "evidence": [
+        {
+          "kind": "image",
+          "src": "/media/site/icns-logo.webp",
+          "alt": "The ICNS conference logo",
+          "caption": "ICNS 2027"
+        }
+      ]
     },
     {
       "title": "2nd Place and a $1,500 prize, CrossFit Maker Challenge",
@@ -568,12 +576,34 @@
     {
       "title": "Possible Career Accelerator Fellow",
       "year": "2025",
-      "note": "Selected as 1 of 25 students, faculty-nominated by Dr. Andy Wolfe."
+      "note": "Selected as 1 of 25 students, faculty-nominated by Dr. Andy Wolfe.",
+      "evidence": [
+        {
+          "kind": "image",
+          "src": "/media/site/possible-certificate-of-completion.webp",
+          "alt": "Certificate of completion from the Possible Career Accelerator, issued to Amjad Rehawi",
+          "caption": "Possible Career Accelerator, Certificate of Completion (2025)"
+        }
+      ]
     },
     {
       "title": "SolidWorks Certified Professional (CSWP)",
       "year": "2025",
-      "note": "Also SCU MakerLab Certification, the MathWorks Simulink and Simscape Onramps, and the Possible Career Accelerator Certificate of Completion (2025)."
+      "note": "Also SCU MakerLab Certification, the MathWorks Simulink and Simscape Onramps, and the Possible Career Accelerator Certificate of Completion (2025).",
+      "evidence": [
+        {
+          "kind": "image",
+          "src": "/media/site/mathworks-simulink-onramp.webp",
+          "alt": "MathWorks course completion certificate for Simulink Onramp, issued to Amjad Rehawi",
+          "caption": "MATLAB Simulink Onramp (MathWorks)"
+        },
+        {
+          "kind": "image",
+          "src": "/media/site/mathworks-simscape-onramp.webp",
+          "alt": "MathWorks course completion certificate for Simscape Onramp, issued to Amjad Rehawi",
+          "caption": "Simscape Onramp (MathWorks)"
+        }
+      ]
     },
     {
       "title": "FIRST Tech Challenge Robotics Team Captain",

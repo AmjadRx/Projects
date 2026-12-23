@@ -1,0 +1,59 @@
+{
+  "slug": "lab-mech-123l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "MECH 123L",
+    "title": "Heat Transfer Laboratory",
+    "term": "Spring 2026",
+    "tools": [
+      "SolidWorks"
+    ]
+  },
+  "title": "MECH 123L: Heat Transfer Laboratory",
+  "subtitle": "Lab reports, Spring 2026",
+  "role": "Coursework",
+  "timeframe": "Spring 2026",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 107,
+  "domain": "Mechanics, thermal, and fluids",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from MECH 123L, Heat Transfer Laboratory, at Santa Clara University, Spring 2026.",
+  "highlights": [
+    "Lab 6: Fin, thermal FEA in SolidWorks",
+    "Lab 8: Heat exchanger, tube in tube parallel, counterflow, and crossflow",
+    "Lab 9: IR thermometers and practical temperature measurement"
+  ],
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0130",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-123l/mech-123l-02-lab-8-heat-exchanger-tube-in-tube-parallel-count.pdf"
+      },
+      "title": "Lab 8: Heat exchanger, tube in tube parallel, counterflow, and crossflow",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0131",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-123l/mech-123l-03-lab-9-ir-thermometers-and-practical-temperature.pdf"
+      },
+      "title": "Lab 9: IR thermometers and practical temperature measurement",
+      "credit": "coursework"
+    }
+  ]
+}

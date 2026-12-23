@@ -1,0 +1,68 @@
+{
+  "slug": "lab-ceng-43l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "CENG 43L",
+    "title": "Strength of Materials",
+    "term": "Spring 2025",
+    "tools": []
+  },
+  "title": "CENG 43L: Strength of Materials",
+  "subtitle": "Lab reports, Spring 2025",
+  "role": "Coursework",
+  "timeframe": "Spring 2025",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 103,
+  "domain": "Mechanics, thermal, and fluids",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from CENG 43L, Strength of Materials, at Santa Clara University, Spring 2025.",
+  "highlights": [
+    "Lab 1: Uniaxial monotonic tension test",
+    "Torsion test lab report",
+    "Flexure test lab report",
+    "Balsa wood beam design and test"
+  ],
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0113",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ceng-43l/ceng-43l-01-lab-1-uniaxial-monotonic-tension-test.pdf"
+      },
+      "title": "Lab 1: Uniaxial monotonic tension test",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0114",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ceng-43l/ceng-43l-02-torsion-test-lab-report.pdf"
+      },
+      "title": "Torsion test lab report",
+      "credit": "coursework"
+    },
+    {
+      "id": "ev-0115",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ceng-43l/ceng-43l-03-flexure-test-lab-report.pdf"
+      },
+      "title": "Flexure test lab report",
+      "credit": "coursework"
+    }
+  ]
+}

@@ -74,7 +74,7 @@ function find(findings: Finding[], rule: string, file: string, at: string): Find
 const RAVEN = projectFileOf('raven');
 
 describe('warnings over the seed', () => {
-  it('report no errors, a missing alt text for every photo without one, and the five projects without a cover', () => {
+  it('report no errors, a missing alt text for every photo without one, and every page without a cover', () => {
     const store = seedStore();
     const doc = docOf(store);
     const findings = computeWarnings(doc);
@@ -90,9 +90,10 @@ describe('warnings over the seed', () => {
     expect(find(findings, 'ALT-TEXT', RAVEN, 'cover.alt')).toBeDefined();
 
     const covers = findings.filter((f) => f.rule === 'COVER').map((f) => f.file);
-    expect(covers.sort()).toEqual(
-      ['can-bus-diagnostic-tool', 'dbvf-senior-design', 'moonlamp', 'pipelined-cpu-verilog', 'stm32-embedded-projects'].map(projectFileOf),
-    );
+    const bare = doc.projects.filter((entry) => entry.data.cover.src.trim() === '').map((entry) => projectFileOf(entry.data.slug));
+    expect(covers.sort()).toEqual(bare.sort());
+    expect(covers).toContain(projectFileOf('can-bus-diagnostic-tool'));
+    expect(covers).not.toContain(RAVEN);
     expect(findings.every((f) => f.path !== '' && f.message.length > 10)).toBe(true);
   });
 

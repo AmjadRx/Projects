@@ -1,0 +1,49 @@
+{
+  "slug": "lab-mech-160l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "MECH 160L",
+    "title": "Modern Instrumentation for Engineers",
+    "term": "Fall 2026",
+    "tools": [
+      "LabVIEW"
+    ]
+  },
+  "title": "MECH 160L: Modern Instrumentation for Engineers",
+  "subtitle": "Lab reports, Fall 2026",
+  "role": "Coursework",
+  "timeframe": "Fall 2026",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 108,
+  "domain": "Controls and instrumentation",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from MECH 160L, Modern Instrumentation for Engineers, at Santa Clara University, Fall 2026.",
+  "highlights": [
+    "Lab 1: LabVIEW introduction",
+    "Vibration of a cantilever beam",
+    "CO2 sensing"
+  ],
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0132",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-160l/mech-160l-01-lab-1-labview-introduction.pdf"
+      },
+      "title": "Lab 1: LabVIEW introduction",
+      "credit": "coursework"
+    }
+  ]
+}

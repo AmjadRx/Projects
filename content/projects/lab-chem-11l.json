@@ -1,0 +1,42 @@
+{
+  "slug": "lab-chem-11l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "CHEM 11L",
+    "title": "General Chemistry Laboratory I",
+    "term": "Fall 2023",
+    "tools": []
+  },
+  "title": "CHEM 11L: General Chemistry Laboratory I",
+  "subtitle": "Lab reports, Fall 2023",
+  "role": "Coursework",
+  "timeframe": "Fall 2023",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 101,
+  "domain": "Physics and chemistry",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from CHEM 11L, General Chemistry Laboratory I, at Santa Clara University, Fall 2023.",
+  "highlights": [
+    "Digital laboratory notebook 1",
+    "Digital laboratory notebook 2",
+    "Digital laboratory notebook 3",
+    "Digital laboratory notebook 4",
+    "Digital laboratory notebook 5",
+    "Digital laboratory notebook 6",
+    "Digital laboratory notebook 7",
+    "Digital laboratory notebook 8",
+    "Digital laboratory notebook 9",
+    "Digital laboratory notebook 10"
+  ],
+  "blocks": []
+}

@@ -77,6 +77,36 @@
           "src": "/media/sierrathon-electronic-dice/board-3d-bottom.webp",
           "alt": "3D render of the bottom side of the Electronic Dice board, showing the routed traces",
           "caption": "Bottom side"
+        },
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/schematic.webp",
+          "alt": "KiCad schematic sheet of the Electronic Dice board",
+          "caption": "Schematic"
+        },
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/top-copper.webp",
+          "alt": "Top copper layer of the round Electronic Dice board, plotted in red",
+          "caption": "Top copper layer"
+        },
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/fabrication-drawing.webp",
+          "alt": "Fabrication drawing of the Electronic Dice board with the board outline and the fabrication notes",
+          "caption": "Fabrication drawing"
+        },
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/with-the-prize.webp",
+          "alt": "Amjad Rehawi holding the prize box at Sierrathon 2026",
+          "caption": "At Sierrathon 2026, with the prize"
+        },
+        {
+          "kind": "image",
+          "src": "/media/sierrathon-electronic-dice/results-announcement.webp",
+          "alt": "The results being announced at Sierrathon 2026, in a classroom with a projector screen",
+          "caption": "The results announcement"
         }
       ]
     }

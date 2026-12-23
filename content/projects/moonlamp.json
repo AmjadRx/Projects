@@ -24,8 +24,9 @@
   ],
   "cover": {
     "kind": "image",
-    "src": "",
-    "alt": ""
+    "src": "/media/moonlamp/lit-full.webp",
+    "alt": "The MoonLamp lit in a dark room: a round moon surface with craters, glowing white and blue",
+    "caption": "Lit, full"
   },
   "links": [
     {
@@ -58,6 +59,30 @@
       "type": "callout",
       "tone": "status",
       "md": "Next: the documentation and the code in the project's GitHub repository."
+    },
+    {
+      "id": "ml-d",
+      "type": "gallery",
+      "items": [
+        {
+          "kind": "image",
+          "src": "/media/moonlamp/lit-partial-phase.webp",
+          "alt": "The MoonLamp lit in a dark room with part of the disc shaded, like a moon phase",
+          "caption": "A partial phase"
+        },
+        {
+          "kind": "image",
+          "src": "/media/moonlamp/glowing-at-dusk.webp",
+          "alt": "The MoonLamp glowing on the back seat of a car at dusk",
+          "caption": "Glowing at dusk"
+        },
+        {
+          "kind": "image",
+          "src": "/media/moonlamp/on-the-bench.webp",
+          "alt": "The unlit MoonLamp on a workbench, showing the printed crater surface, with tools behind it",
+          "caption": "On the bench, unlit"
+        }
+      ]
     }
   ]
 }

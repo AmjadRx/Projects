@@ -1,0 +1,36 @@
+{
+  "slug": "lab-ecen-21l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "ECEN 21L",
+    "title": "Introduction to Logic Design",
+    "term": "Spring 2024",
+    "tools": [
+      "Quartus II"
+    ]
+  },
+  "title": "ECEN 21L: Introduction to Logic Design",
+  "subtitle": "Lab reports, Spring 2024",
+  "role": "Coursework",
+  "timeframe": "Spring 2024",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 102,
+  "domain": "Embedded and digital systems",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from ECEN 21L, Introduction to Logic Design, at Santa Clara University, Spring 2024.",
+  "highlights": [
+    "Lab 1 report",
+    "Lab 2 report: the Quartus II design program"
+  ],
+  "blocks": []
+}

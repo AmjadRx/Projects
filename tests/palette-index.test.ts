@@ -20,8 +20,9 @@ const groupOf = (index: PaletteIndex, label: string) => index.groups.find((g) =>
 describe('the index of the seed', () => {
   const index = paletteIndex();
 
-  it('has the three groups in the bundle order', () => {
-    expect(index.groups.map((g) => g.label)).toEqual(['Pages', 'Projects', 'Sections']);
+  it('has the three groups in the bundle order, and the lab entries after the projects when there are any', () => {
+    const { labs } = siteData();
+    expect(index.groups.map((g) => g.label)).toEqual(['Pages', 'Projects', ...(labs.length > 0 ? ['Labs'] : []), 'Sections']);
   });
 
   it('lists home and the nav pages, and offers the nav names when nothing matches', () => {
