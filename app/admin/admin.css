@@ -381,11 +381,13 @@
   border: 1px solid var(--rule); border-radius: var(--radius);
   background-color: var(--sheet); color: var(--ink); text-align: left; cursor: pointer;
 }
-button.adm-finding:hover { border-color: var(--line); }
+a.adm-finding { text-decoration: none; }
+a.adm-finding:hover, button.adm-finding:hover { border-color: var(--line); }
 .adm-finding--static { cursor: default; }
 .adm-finding__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .adm-finding__rule { font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
 .adm-finding__where { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; min-width: 0; font-family: var(--font-mono); font-size: 12px; color: var(--ink-dim); overflow-wrap: anywhere; }
+.adm-finding__name { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .adm-finding__msg { font-size: 14px; line-height: 1.45; }
 
 .adm-status-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

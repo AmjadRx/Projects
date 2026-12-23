@@ -87,6 +87,21 @@ export function rowIndexNow<T>(shownList: readonly T[], index: number, current: 
 }
 
 /**
+ * The keys of a list's rows after a change made elsewhere (an upload that adds a row, an undo), so the
+ * rows it left alone stay on the page as they are, open and with the focus. A row keeps its key where
+ * it is, or else where it went (its place counts first, since two rows of text may hold the same
+ * words). The rows that match none take the keys no row kept, in order, so a row edited where it is
+ * keeps its own, and a row more than before gets a new one.
+ */
+export function carryKeys<T>(before: readonly T[], keys: readonly string[], after: readonly T[], newKey: () => string): string[] {
+  const left = new Set(before.keys());
+  const take = (at: number | undefined) => (at !== undefined && left.delete(at) ? keys[at] : undefined);
+  const inPlace = after.map((row, i) => take(Object.is(before[i], row) ? i : undefined));
+  const moved = after.map((row, i) => inPlace[i] ?? take([...left].find((at) => Object.is(before[at], row))));
+  return moved.map((key) => key ?? take([...left][0]) ?? newKey());
+}
+
+/**
  * Inserts a copy of the item at `index` right after it. `clone` makes the copy (a deep copy by
  * default); a block list passes one that also gives the copy a new id.
  */

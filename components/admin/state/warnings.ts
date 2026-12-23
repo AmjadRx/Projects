@@ -5,7 +5,8 @@
  *
  * Warnings (they never block a save):
  * - ALT-TEXT: a photo (an image MediaRef with a file) without alt text, anywhere;
- * - DESCRIPTION: a 3D model or a document without its short description (`alt`);
+ * - DESCRIPTION: a 3D model or a document without its short description (`alt`), except in a page's
+ *   evidence, where the item's title already says what it is;
  * - COVER: a project without a cover;
  * - HIGHLIGHT: an empty highlight;
  * - RESUME-FILE: a media file whose name looks like a resume (no resume file is ever served);
@@ -13,15 +14,16 @@
  * - AVAILABILITY: an availability line that differs from the documented one;
  * - LINK-KIND: a link that is not a site path, an in-page anchor, an https address, mailto:, or
  *   tel: (the site prints such a link as plain text; an http address is asked to become https);
- * - PROOF and INTERNAL-LINK: a proof or an internal link that leads to no visible page (from
- *   lib/lint.ts).
+ * - PROOF and INTERNAL-LINK: a proof or an internal link that leads to no visible page, and
+ *   EVIDENCE: an item with no file or address yet, which the page leaves out (from lib/lint.ts).
  *
  * Errors (the save would be refused; reported early): the public rules of
  * content-rules.public.json, an emptied GPA or phone that still has a copy (GPA-COPY,
- * PHONE-COPY), a media address that is not a site path or https (MEDIA), and a file that fails
- * schema version 3 (SCHEMA, SLUG). Findings from `validateContent` and `lintContent` in
- * lib/lint.ts keep the severity lib/lint.ts gives them; they run here with the public rules only,
- * because the private terms (CONTENT_BLOCKLIST) never reach the browser.
+ * PHONE-COPY), a media address that is not a site path or https (MEDIA), evidence the site does not
+ * host or cannot link (EVIDENCE), and a file that fails schema version 3 (SCHEMA, SLUG). Findings
+ * from `validateContent` and `lintContent` in lib/lint.ts keep the severity lib/lint.ts gives them;
+ * they run here with the public rules only, because the private terms (CONTENT_BLOCKLIST) never
+ * reach the browser.
  *
  * Pure and browser-safe. `computeWarnings` is memoized by the identity of the document, which
  * the store replaces on every edit and keeps otherwise.
@@ -130,33 +132,41 @@ function child(path: string, key: string | number): string {
   return typeof key === 'number' ? `${path}[${key}]` : path === '' ? key : `${path}.${key}`;
 }
 
-/** Visits every object in a JSON value with its field path. */
-function walkObjects(value: unknown, path: string, visit: (node: Record<string, unknown>, path: string) => void): void {
+type JsonObject = Record<string, unknown>;
+
+/** Visits every object in a JSON value with its field path and the object that holds it. */
+function walkObjects(value: unknown, path: string, visit: (node: JsonObject, path: string, parent: JsonObject | null) => void, parent: JsonObject | null = null): void {
   if (Array.isArray(value)) {
-    value.forEach((item, i) => walkObjects(item, child(path, i), visit));
+    value.forEach((item, i) => walkObjects(item, child(path, i), visit, parent));
     return;
   }
   if (value === null || typeof value !== 'object') return;
-  const node = value as Record<string, unknown>;
-  visit(node, path);
+  const node = value as JsonObject;
+  visit(node, path, parent);
   for (const [key, item] of Object.entries(node)) {
-    if (item !== null && typeof item === 'object') walkObjects(item, child(path, key), visit);
+    if (item !== null && typeof item === 'object') walkObjects(item, child(path, key), visit, node);
   }
 }
+
+/** The file of an item in a page's evidence. An honors entry's evidence is a plain list of references. */
+const EVIDENCE_FILE = /^evidence\[\d+\]\.media$/;
 
 /** The media warnings of one file: alt text, descriptions, and resume-like names. */
 function mediaWarnings(file: string, data: unknown): Finding[] {
   const out: Finding[] = [];
-  walkObjects(data, '', (node, path) => {
+  walkObjects(data, '', (node, path, parent) => {
     const src = typeof node.src === 'string' ? node.src : null;
     if (src === null) return;
     // The seed's hero model has no `kind`; a hero model is always a model (docs/V3_PLAN.md D-03).
     const kind = typeof node.kind === 'string' ? node.kind : path === 'settings.heroModel' ? 'model' : null;
     const isMedia = kind !== null && KINDS.has(kind);
+    // A file in the evidence may have no media kind, like the file of a `file` block.
+    const evidence = EVIDENCE_FILE.test(path);
     const isFileBlock = node.type === 'file';
-    if (!isMedia && !isFileBlock) return;
+    if (!isMedia && !isFileBlock && !evidence) return;
     if (src.trim() === '') return;
-    if (isMedia) {
+    // An evidence item has a title, which names a report, a model, or a file; only an image is described.
+    if (isMedia && (!evidence || parent?.kind === 'image')) {
       const alt = typeof node.alt === 'string' ? node.alt.trim() : '';
       if (kind === 'image' && alt === '') {
         out.push(warn(file, child(path, 'alt'), 'ALT-TEXT', 'This photo has no alt text. Describe what it shows for people who cannot see it.'));

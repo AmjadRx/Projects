@@ -411,7 +411,10 @@ const TAB_NO_OPS: Record<string, (run: NoOpRun) => void> = {
     siteOf(run.store).experience.forEach((_, i) => strings(run, `experience[${i}].bullets`));
   },
   honorsEdu(run) {
-    rows(run, 'honors', ['title', 'year', 'note']);
+    rows<Site['honors'][number]>(run, 'honors', ['title', 'year', 'note'], (honor, rowPath) => {
+      run.visited.add(`${rowPath}.evidence`);
+      return setIn(honor, ['evidence'], honor.evidence);
+    });
     rows(run, 'education', ['school', 'degree', 'details', 'dates']);
   },
   contact(run) {

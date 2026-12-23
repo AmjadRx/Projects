@@ -17,7 +17,7 @@ import {
   looksLikeResume,
 } from '../components/admin/state/warnings';
 import { childPath, getIn, joinPath, parsePath, pathWithin, setIn, updateIn } from '../components/admin/ui/paths';
-import { deepCopy, dropIndex, duplicateItem, insertItem, moveItem, removeItem, replaceItem } from '../components/admin/ui/list';
+import { carryKeys, deepCopy, dropIndex, duplicateItem, insertItem, moveItem, removeItem, replaceItem } from '../components/admin/ui/list';
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -154,6 +154,41 @@ describe('warnings after edits', () => {
     expect(find(findings, 'DESCRIPTION', RAVEN, `blocks[${blocks - 3}].media.alt`)).toBeDefined();
     expect(find(findings, 'DESCRIPTION', RAVEN, `blocks[${blocks - 2}].media.alt`)).toBeDefined();
     expect(find(findings, 'RESUME-FILE', RAVEN, `blocks[${blocks - 1}].src`)).toBeDefined();
+  });
+
+  it('fit evidence: an image needs alt text, a titled report, model, or file needs no description, and no file is a resume', () => {
+    const store = seedStore();
+    const media = (kind: string, src: string) => ({ kind, src, alt: '' });
+    const evidence = [
+      { id: 'ev-1', kind: 'image', media: media('image', '/media/raven/a.webp'), title: 'A picture', credit: 'own' },
+      { id: 'ev-2', kind: 'document', media: media('document', '/media/raven/a.pdf'), title: 'A report', credit: 'own' },
+      { id: 'ev-3', kind: 'model', media: media('model', '/media/raven/a.glb'), title: 'A model', credit: 'own' },
+      { id: 'ev-4', kind: 'file', media: { src: '/media/raven/a.zip' }, title: 'An archive', credit: 'own' },
+      { id: 'ev-5', kind: 'file', media: media('image', '/media/raven/b.webp'), title: 'A picture to download', credit: 'own' },
+      { id: 'ev-6', kind: 'file', media: { src: '/media/raven/Resume-2026.zip' }, title: 'A file with no media kind', credit: 'own' },
+      { id: 'ev-7', kind: 'document', media: media('document', '/media/raven/my-cv.pdf'), title: 'A document', credit: 'own' },
+      { id: 'ev-8', kind: 'link', url: 'https://example.com/results', title: 'A link', credit: 'own' },
+    ];
+    const honor = [media('image', '/media/site/a.webp'), media('model', '/media/site/a.glb')];
+    store.editProject(ravenKey, (p) => setIn(p, 'evidence', evidence));
+    store.editSite((site) => setIn(site, 'honors[0].evidence', honor));
+    const findings = computeWarnings(docOf(store));
+    const mine = findings.filter((f) => (f.file === RAVEN ? f.path.startsWith('evidence') : f.path.startsWith('honors[0].evidence')));
+    expect(mine.map((f) => `${f.rule} ${f.path}`).sort()).toEqual([
+      // An honors entry's evidence has no title of its own, so its rules are those of any other media.
+      'ALT-TEXT evidence[0].media.alt',
+      'ALT-TEXT honors[0].evidence[0].alt',
+      'DESCRIPTION honors[0].evidence[1].alt',
+      'RESUME-FILE evidence[5].media.src',
+      'RESUME-FILE evidence[6].media.src',
+    ]);
+    expect(findings.every((f) => f.severity === 'warning')).toBe(true);
+  });
+
+  it('report an item without a credit as an error on its credit, which the save would refuse', () => {
+    const store = seedStore();
+    store.editProject(ravenKey, (p) => setIn(p, 'evidence', [{ id: 'evidence-1', kind: 'image', media: { kind: 'image', src: '', alt: '' }, title: 'A picture', credit: undefined }]));
+    expect(find(computeWarnings(docOf(store)), 'SCHEMA', RAVEN, 'evidence[0].credit')).toMatchObject({ severity: 'error' });
   });
 
   it('flag a LinkedIn link with another label', () => {
@@ -340,5 +375,25 @@ describe('list operations', () => {
     expect(dropIndex(3, 0)).toBe(0);
     expect(dropIndex(1, 4)).toBe(3);
     expect(moveItem(list, 0, dropIndex(0, 3))).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('carry the keys of the rows through a change made elsewhere', () => {
+    const [a, b, c] = [{ n: 'a' }, { n: 'b' }, { n: 'c' }];
+    const carried = (before: readonly unknown[], after: readonly unknown[]) => {
+      let made = 0;
+      return carryKeys(before, before.map((_, i) => `k${i}`), after, () => `new${++made}`);
+    };
+    // An upload adds a row at the end; an undo brings one back in the middle, takes one away, or moves one back.
+    expect(carried([a], [a, b])).toEqual(['k0', 'new1']);
+    expect(carried([a, c], [a, b, c])).toEqual(['k0', 'new1', 'k1']);
+    expect(carried([a, b, c], [a, c])).toEqual(['k0', 'k2']);
+    expect(carried([a, b, c], [c, a, b])).toEqual(['k2', 'k0', 'k1']);
+    // A row edited where it is keeps its key, also when another is added in the same change.
+    expect(carried([a, b], [a, { n: 'B' }])).toEqual(['k0', 'k1']);
+    expect(carried([a], [{ n: 'A' }, b])).toEqual(['k0', 'new1']);
+    // Rows of text are told apart by their place first, since two may hold the same words.
+    expect(carried(['x', 'x'], ['xy', 'x'])).toEqual(['k0', 'k1']);
+    expect(carried(['x', 'x'], ['x', 'y', 'x'])).toEqual(['k0', 'new1', 'k1']);
+    expect(carried([], [])).toEqual([]);
   });
 });

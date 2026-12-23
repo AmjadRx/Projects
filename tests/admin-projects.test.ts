@@ -6,8 +6,20 @@ import { createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { projectFileOf, SITE_FILE, type ContentResponse } from '../lib/admin/contract';
-import { BlockSchema, KNOWN_BLOCK_TYPES, ProjectSchema, type Block, type TwoColBlock } from '../lib/schema';
-import type { Project, Site } from '../lib/types';
+import {
+  BlockSchema,
+  COURSE_DOMAINS,
+  EVIDENCE_CREDITS,
+  EVIDENCE_KINDS,
+  EvidenceItemSchema,
+  isCoursePage,
+  KNOWN_BLOCK_TYPES,
+  PAGE_KINDS,
+  ProjectSchema,
+  type Block,
+  type TwoColBlock,
+} from '../lib/schema';
+import type { EvidenceItem, Project, Site } from '../lib/types';
 import { createAdminStore, pathOfEntry, textOf, type Doc } from '../components/admin/state/store';
 import {
   BLOCK_TYPES,
@@ -25,6 +37,7 @@ import {
   newBlock,
   newProject,
   newProjectSlug,
+  PAGE_KIND_OPTIONS,
   prefixFromSlug,
   resolveEntry,
   setBlockAt,
@@ -32,7 +45,21 @@ import {
   setProjectIn,
   statusWords,
   withFields,
+  withPageKind,
 } from '../components/admin/projects/logic';
+import {
+  CREDIT_WORDS,
+  creditIssue,
+  creditOptions,
+  EVIDENCE_KIND_OPTIONS,
+  EVIDENCE_MEDIA,
+  fileAt,
+  newEvidenceId,
+  newEvidenceItem,
+  takesDownload,
+  withEvidenceKind,
+  withEvidenceMedia,
+} from '../components/admin/projects/evidence';
 import {
   applyPatches,
   deleteProject,
@@ -339,6 +366,210 @@ describe('editing one block', () => {
   });
 });
 
+const COURSE = { code: 'TEST 1L', title: 'A test course', term: 'Fall 2024', tools: ['Bench supply'] };
+
+/** A project of the seed as a lab page. */
+function labPage(change: Partial<Project> = {}): Project {
+  const { data } = entryOf(seedDoc(), 'smart-plant-care');
+  return { ...withPageKind(data, 'lab'), course: COURSE, domain: COURSE_DOMAINS[0], ...change };
+}
+
+const schemaPaths = (page: unknown) => (ProjectSchema.safeParse(page).error?.issues ?? []).map((issue) => issue.path.join('.'));
+
+describe('the kind of a page', () => {
+  it('is offered as the four kinds of the schema', () => {
+    expect(PAGE_KIND_OPTIONS.map((option) => option.value)).toEqual([...PAGE_KINDS]);
+    expect(PAGE_KIND_OPTIONS.map((option) => option.label)).toEqual(['Project', 'Lab', 'Coursework', 'Competition']);
+  });
+
+  it('brings a course where the schema wants one and takes it away where it refuses one, from any kind to any other', () => {
+    const base: Project = { ...entryOf(seedDoc(), 'smart-plant-care').data, domain: COURSE_DOMAINS[0] };
+    for (const from of PAGE_KINDS) {
+      const page = withPageKind(base, from);
+      for (const to of PAGE_KINDS) {
+        const next = withPageKind(page, to);
+        const words = `${from} to ${to}`;
+        expect(Object.hasOwn(next, 'kind') ? next.kind : 'project', words).toBe(to);
+        expect(Object.hasOwn(next, 'course'), words).toBe(isCoursePage({ kind: to }));
+        // Only the words of a new course are missing, never the course or the kind itself.
+        const missing = isCoursePage({ kind: to }) ? ['course.code', 'course.title', 'course.term'] : [];
+        expect(schemaPaths(next), words).toEqual(missing);
+        for (const key of Object.keys(base) as (keyof Project)[]) expect(next[key], `${words}: ${key}`).toBe(base[key]);
+      }
+    }
+  });
+
+  it('has no key on a project, and otherwise sits with the course after "visible", so the file reads like the schema', () => {
+    const base = entryOf(seedDoc(), 'smart-plant-care').data;
+    const lab = withPageKind(base, 'lab');
+    expect(Object.keys(lab).slice(0, 4)).toEqual(['slug', 'visible', 'kind', 'course']);
+    expect(textOf(withPageKind(lab, 'project'))).toBe(textOf(base));
+    expect(withPageKind(base, 'project')).toBe(base);
+    expect(withPageKind(lab, 'lab')).toBe(lab);
+  });
+
+  it('keeps the course between a lab and coursework, and the domain always, even one that is no group of /labs', () => {
+    const lab = labPage();
+    expect(withPageKind(lab, 'coursework').course).toBe(COURSE);
+    const plant = entryOf(seedDoc(), 'smart-plant-care').data;
+    const changed = withPageKind(plant, 'lab');
+    expect(COURSE_DOMAINS as readonly string[]).not.toContain(plant.domain);
+    expect(changed.domain).toBe(plant.domain);
+    expect(schemaPaths(changed)).toContain('domain');
+  });
+
+  it('changes with its course as one undo step', () => {
+    const store = seedStore();
+    const raven = entryOf(store.getState().doc as Doc, 'raven');
+    store.editProject(raven.key, (p) => withPageKind(p, 'lab'));
+    expect(entryOf(store.getState().doc as Doc, 'raven').data).toMatchObject({ kind: 'lab', course: { code: '', title: '', term: '' } });
+    expect(store.getState().past).toHaveLength(1);
+    store.undo();
+    expect(store.changes().writes).toEqual([]);
+  });
+});
+
+/** One item of each kind, with a value in every field that kind may have. */
+function evidenceOf(kind: EvidenceItem['kind']): EvidenceItem {
+  const files: Record<string, object> = {
+    image: { kind: 'image', src: '/media/test/a.webp', alt: 'A test picture', store: 'repo' },
+    document: { kind: 'document', src: '/media/test/a.pdf', poster: '/media/test/a-poster.webp' },
+    model: { kind: 'model', src: '/media/test/a.glb', poster: '/media/test/b-poster.webp' },
+    video: { kind: 'video', src: '/media/test/a.mp4', captions: '/media/test/a.vtt' },
+    file: { src: '/media/test/a.zip' },
+  };
+  const source = files[kind] ? { media: files[kind] } : { url: 'https://github.com/owner/name' };
+  const words = { title: 'A test item', caption: 'A test caption', credit: 'issued', date: '2024-10-02' };
+  return EvidenceItemSchema.parse({ id: 'ev-9001', kind, ...source, ...words, ...(files[kind] ? { download: true } : {}) });
+}
+
+describe('evidence', () => {
+  it('starts an item with an id no item has and no import gives, and without a credit', () => {
+    const imported = [{ id: 'ev-0001' }, { id: 'evidence-3' }, { id: 'evidence-4' }];
+    expect(newEvidenceId([])).toBe('evidence-1');
+    // Three items make the next one evidence-4, which is taken.
+    expect(newEvidenceId(imported)).toBe('evidence-5');
+    expect(newEvidenceId(imported)).not.toMatch(/^ev-\d+$/);
+
+    const item = newEvidenceItem(imported as EvidenceItem[]);
+    expect(JSON.parse(JSON.stringify(item))).toEqual({ id: 'evidence-5', kind: 'image', media: { kind: 'image', src: '', alt: '' }, title: '' });
+    // The schema refuses it for its credit and its title, and for nothing else.
+    const page = labPage({ evidence: [item] });
+    expect(schemaPaths(page).sort()).toEqual(['evidence.0.credit', 'evidence.0.title']);
+    expect(schemaPaths(labPage({ evidence: [{ ...item, title: 'A test item', credit: 'own' }] }))).toEqual([]);
+    // A value chosen later takes its place in the order of the schema.
+    const filled = withFields(withFields(withFields(item, { credit: 'own' }), { caption: 'A caption' }), { title: 'A title' });
+    expect(Object.keys(JSON.parse(JSON.stringify(filled)))).toEqual(['id', 'kind', 'media', 'title', 'caption', 'credit']);
+  });
+
+  it('offers the seven kinds of the schema, each with the media the schema takes', () => {
+    expect(EVIDENCE_KIND_OPTIONS.map((option) => option.value)).toEqual([...EVIDENCE_KINDS]);
+    for (const kind of EVIDENCE_KINDS) {
+      const media = EVIDENCE_MEDIA[kind];
+      const accepts = (mediaKind: string) => EvidenceItemSchema.safeParse({ ...evidenceOf('image'), kind, media: { kind: mediaKind, src: '/media/test/a' } }).success;
+      expect(['image', 'video', 'embed', 'model', 'document', 'audio'].filter(accepts).sort(), kind).toEqual([...media].sort());
+    }
+  });
+
+  it('keeps every field that still applies when the kind changes, from any kind to any other, and stays valid', () => {
+    for (const from of EVIDENCE_KINDS) {
+      const item = evidenceOf(from);
+      for (const to of EVIDENCE_KINDS) {
+        const words = `${from} to ${to}`;
+        const next = withEvidenceKind(item, to);
+        const parsed = EvidenceItemSchema.safeParse(next);
+        expect(parsed.success, `${words}: ${JSON.stringify(parsed.error?.issues)}`).toBe(true);
+        expect(next, words).toMatchObject({ id: item.id, kind: to, title: item.title, caption: item.caption, credit: item.credit, date: item.date });
+        // The file goes along where the new kind takes it, whole; the address between the two kinds that have one.
+        if ('media' in next && 'media' in item) {
+          expect(next.media, words).toEqual(to === from || to === 'file' ? item.media : { kind: to, src: '', alt: '' });
+        }
+        if ('url' in next) expect(next.url, words).toBe('url' in item ? item.url : '');
+        // A download setting stays while there is a file.
+        expect(next.download, words).toBe('media' in next ? item.download : undefined);
+        expect(Object.hasOwn(next, 'download'), words).toBe('media' in next && item.download !== undefined);
+      }
+      expect(withEvidenceKind(item, from)).toBe(item);
+    }
+  });
+
+  it('knows a file by its name when its reference has no kind, and keeps its other words', () => {
+    const file = { ...evidenceOf('file'), media: { src: '/media/test/photo.webp', alt: 'A test picture' } } as EvidenceItem;
+    expect(withEvidenceKind(file, 'image')).toMatchObject({ media: { kind: 'image', src: '/media/test/photo.webp', alt: 'A test picture' } });
+    expect(withEvidenceKind(file, 'document')).toMatchObject({ media: { kind: 'document', src: '' } });
+    // A picture offered as a file stays a picture, so going back loses nothing.
+    const picture = evidenceOf('image');
+    expect(withEvidenceKind(withEvidenceKind(picture, 'file'), 'image')).toEqual(picture);
+    // Alt text that says nothing does not go along: a file row shows the words its file brought.
+    const plain = { ...picture, media: { kind: 'image', src: '/media/test/a.webp', alt: '', store: 'repo' } } as EvidenceItem;
+    expect(withEvidenceKind(plain, 'file')).toHaveProperty('media', { kind: 'image', src: '/media/test/a.webp', store: 'repo' });
+  });
+
+  it('drops what a file row said of its old file when the file changes, and has it back when the address is typed back', () => {
+    const src = '/media/test/a.webp';
+    const media = { kind: 'image' as const, src, alt: 'A test picture' };
+    expect(fileAt(media, src, true)).toBe(media);
+    const other = fileAt(media, '/media/test/b.zip', true);
+    expect(other).toStrictEqual({ src: '/media/test/b.zip' });
+    expect(fileAt(fileAt(other, '', true), src, true)).toBe(media);
+    // A file that was chosen, or an address with no such typing before it, is an address and no more.
+    expect(fileAt(media, src, false)).toStrictEqual({ src });
+    expect(fileAt(fileAt(media, '', false), src, true)).toStrictEqual({ src });
+    expect(fileAt(undefined, src, true)).toStrictEqual({ src });
+  });
+
+  it('has a download only where there is a file: not on an address, and not on a YouTube or Vimeo video', () => {
+    expect(EVIDENCE_KINDS.filter((kind) => takesDownload(evidenceOf(kind)))).toEqual(['image', 'document', 'model', 'video', 'file']);
+    const video = evidenceOf('video');
+    const embed = withEvidenceMedia(video, { kind: 'embed', src: 'https://youtu.be/abcdefghijk' });
+    expect(takesDownload(embed)).toBe(false);
+    expect(Object.hasOwn(embed, 'download')).toBe(false);
+    expect(withEvidenceKind(embed, 'file')).toMatchObject({ media: { src: '' } });
+    expect(withEvidenceMedia(video, { kind: 'video', src: '/media/test/b.mp4' }).download).toBe(true);
+  });
+
+  it('offers the five credits by the words of their chips, and on a report of a lab page only the coursework ones and "Issued"', () => {
+    expect(EVIDENCE_CREDITS.map((credit) => CREDIT_WORDS[credit])).toEqual(['Own work', 'Team work', 'Issued', 'Coursework', 'Team coursework']);
+    for (const onLabs of [false, true]) {
+      for (const kind of EVIDENCE_KINDS) {
+        const page = (credit: EvidenceItem['credit']) => {
+          const evidence = [{ ...evidenceOf(kind), credit }] as EvidenceItem[];
+          return onLabs ? labPage({ evidence }) : { ...entryOf(seedDoc(), 'raven').data, evidence };
+        };
+        const accepted = EVIDENCE_CREDITS.filter((credit) => schemaPaths(page(credit)).length === 0);
+        const item = evidenceOf(kind);
+        const offered = creditOptions(item, onLabs).map((option) => option.value);
+        expect(offered, `${kind}, ${onLabs ? 'lab' : 'project'}`).toEqual(accepted);
+        for (const credit of EVIDENCE_CREDITS) expect(creditIssue({ ...item, credit }, onLabs) === null).toBe(accepted.includes(credit));
+        expect(creditIssue({ ...item, credit: undefined }, onLabs)).toMatch(/^Choose who did the work/);
+      }
+    }
+  });
+
+  it('takes a report in a file row for a report, by its kind or by its name', () => {
+    const file = (media: object) => ({ ...evidenceOf('file'), media, credit: 'own' }) as EvidenceItem;
+    for (const media of [{ kind: 'document', src: '/media/test/a' }, { src: '/media/test/report.pdf' }, { src: '/media/test/report.docx' }]) {
+      expect(creditOptions(file(media), true).map((option) => option.value)).toEqual(['issued', 'coursework', 'team-coursework']);
+      expect(creditIssue(file(media), true)).toMatch(/^A report on a lab/);
+      expect(creditOptions(file(media), false)).toHaveLength(EVIDENCE_CREDITS.length);
+    }
+    for (const media of [{ src: '' }, { src: '/media/test/a.zip' }, { kind: 'image', src: '/media/test/a.webp' }]) {
+      expect(creditOptions(file(media), true)).toHaveLength(EVIDENCE_CREDITS.length);
+      expect(creditIssue(file(media), true)).toBeNull();
+    }
+  });
+
+  it('is copied with its page: the copy passes the schema, and an edit to it leaves the original alone', () => {
+    const source = labPage({ evidence: EVIDENCE_KINDS.map((kind, i) => ({ ...evidenceOf(kind), id: `ev-900${i}` }) as EvidenceItem) });
+    const copy = duplicateProject(source, [source.slug]);
+    expect(schemaPaths(source)).toEqual([]);
+    expect(schemaPaths(copy)).toEqual([]);
+    expect(copy).toMatchObject({ kind: 'lab', course: COURSE, visible: false });
+    expect(copy.evidence).toEqual(source.evidence);
+    expect(copy.evidence?.[0]).not.toBe(source.evidence?.[0]);
+  });
+});
+
 describe('visibility', () => {
   it('refuses to hide or delete the last visible project', () => {
     const projects = [
@@ -552,6 +783,31 @@ describe('references to a project', () => {
     expect(words).toEqual(Array(2).fill('The entry is removed too: it was hidden with the project.'));
     const after = deleteProject(doc, raven.key, plan.patches.filter((patch) => patch !== null));
     expect(after.site.log).toEqual([entry]);
+  });
+
+  it('follow a rename in the evidence of a page, and take the item away on a delete, since the link was all it was', () => {
+    const store = seedStore();
+    const link = (url: string, id: string): EvidenceItem => ({ id, kind: 'link', url, title: `Link ${id}`, credit: 'own' });
+    const repo: EvidenceItem = { id: 'ev-3', kind: 'repo', url: 'https://github.com/owner/raven', title: 'Repository', credit: 'own' };
+    const evidence = [link('/projects/raven#log', 'ev-1'), link('/projects/ravenx', 'ev-2'), repo, link('https://amjadrehawi.com/projects/raven', 'ev-4')];
+    const lamp = entryOf(store.getState().doc as Doc, 'moonlamp');
+    store.editProject(lamp.key, (p) => ({ ...p, evidence }));
+    const doc = store.getState().doc as Doc;
+    const raven = entryOf(doc, 'raven');
+    const refs = findSlugReferences(doc, 'raven').filter((ref) => ref.file === projectFileOf('moonlamp'));
+    expect(refs.map(({ path, kind }) => `${kind} ${path}`)).toEqual(['evidence-link evidence[0].url', 'evidence-link evidence[3].url']);
+
+    const renamed = renameProject(doc, raven.key, 'raven-mk2', renamePatches(refs, 'raven', 'raven-mk2'));
+    expect(entryOf(renamed, 'moonlamp').data.evidence?.map((item) => ('url' in item ? item.url : ''))).toEqual([
+      '/projects/raven-mk2#log',
+      '/projects/ravenx',
+      'https://github.com/owner/raven',
+      'https://amjadrehawi.com/projects/raven-mk2',
+    ]);
+    const deleted = deleteProject(doc, raven.key, removalPatches(refs, 'raven'));
+    expect(entryOf(deleted, 'moonlamp').data.evidence?.map((item) => item.id)).toEqual(['ev-2', 'ev-3']);
+    expect(schemaPaths(entryOf(deleted, 'moonlamp').data)).toEqual([]);
+    expect(describePatch(refs[0], removalPatches(refs, 'raven')[0])).toContain('The evidence item is removed');
   });
 
   it('applies nothing when there is nothing to change', () => {

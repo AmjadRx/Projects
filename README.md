@@ -39,6 +39,7 @@ holds the published site.
 | `npm run check:content` | The content check: the schema, the public rules, and the private terms. Also a pre-commit hook. |
 | `npm run check:lockfile`, `npm run check:secrets` | The lockfile and token check (also a pre-commit hook), and the scan of tracked files or, with `--build`, of the build output. |
 | `npm run check:sky`, `npm run build:sky`, `npm run render:stills` | The sky's data and budgets, the star data build, and the still images. |
+| `npm run photos:needed` | Writes `docs/PHOTOS_NEEDED.md`: the pages, honors, and experience entries that have no picture yet. |
 | `npm run screenshots` | Screenshots of every page at four widths in both themes. |
 | `scripts/subset-fonts.py` | Remakes the font subsets in `public/fonts/`, `app/fonts.css` and `lib/fontFiles.ts` from the full files in `app/fonts/`, with Python, fontTools and brotli (its header says how). |
 

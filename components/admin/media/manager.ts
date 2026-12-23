@@ -179,6 +179,8 @@ export interface MovingTarget {
   name(): string | null;
   /** Calls `moved` whenever the name changes; returns the function that stops following. */
   follow(moved: (name: string | null) => void): () => void;
+  /** What the target takes now, when that may differ from what its field took (an evidence item's kind can change); else null. */
+  accepts(): Accept | null;
   /** Puts a stored upload in place. */
   apply: Applier;
 }
@@ -194,8 +196,8 @@ export interface QueueItem {
   readonly id: string;
   /**
    * Where the result goes: a field's place where it is now ("field:<scope>#<path>", "list:...",
-   * "captions:...", "filepick:..."; see ./targets.ts), "unplaced:<id>" once that place is gone, or
-   * "library:<folder>".
+   * "captions:...", "filepick:...", "evidence:..."; see ./targets.ts), "unplaced:<id>" once that
+   * place is gone, or "library:<folder>".
    */
   readonly target: string;
   readonly folder: string;
@@ -246,6 +248,8 @@ interface Work {
   confirmed: boolean;
   /** The applier the item carries (a field's place), else the target's registered one. */
   apply: Applier | null;
+  /** What the field's place takes now (`MovingTarget.accepts`). */
+  accepts: (() => Accept | null) | null;
   /** Stops following the field's place. */
   unfollow: (() => void) | null;
   plan: StoragePlan | null;
@@ -670,6 +674,7 @@ export class UploadManager {
         asks: false,
         confirmed: false,
         apply: place ? place.apply : null,
+        accepts: place ? place.accepts : null,
         unfollow: null,
         plan: null,
         pendingRepo: [],
@@ -915,7 +920,9 @@ export class UploadManager {
         const resume = resumeWarning([item.name, main?.name ?? '']);
         const warnings = resume ? [...upload.warnings, resume] : upload.warnings;
         this.patch(id, { kind: upload.kind, warnings, meta: upload.meta, storedSize: main?.blob.size ?? null });
-        const refusal = acceptRefusal(item.accept, upload) ?? (item.replaceOf ? replaceRefusal(item.replaceOf, upload) : null);
+        // A file goes on when its field took it, or when its place takes it by now.
+        const unfit = acceptRefusal(item.accept, upload) && acceptRefusal(work.accepts?.() ?? item.accept, upload);
+        const refusal = unfit ?? (item.replaceOf ? replaceRefusal(item.replaceOf, upload) : null);
         if (refusal) {
           this.refuse(id, refusal);
           return;

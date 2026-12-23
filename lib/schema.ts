@@ -323,11 +323,13 @@ export const EvidenceItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...evidenceShape, kind: z.literal('link'), url: z.string() }),
 ]);
 
-/** True for a written document, also when a file row shows it. On a lab or coursework page that is a report. */
-export function isWrittenDocument(item: z.output<typeof EvidenceItemSchema>): boolean {
-  if (item.kind === 'document') return true;
-  if (item.kind !== 'file') return false;
-  return item.media.kind === 'document' || /\.(?:pdf|docx?|odt|rtf)$/i.test(item.media.src.trim().replace(/[?#].*$/, ''));
+/**
+ * True for a written document, also when a file row shows it. On a lab or coursework page that is a
+ * report. The admin asks it of items that are still being filled in, which may have no file yet.
+ */
+export function isWrittenDocument({ kind, media }: { kind: string; media?: { kind?: string; src?: string } }): boolean {
+  if (kind !== 'file') return kind === 'document';
+  return media?.kind === 'document' || /\.(?:pdf|docx?|odt|rtf)$/i.test((media?.src ?? '').trim().replace(/[?#].*$/, ''));
 }
 
 // ---------------------------------------------------------------------------------------------

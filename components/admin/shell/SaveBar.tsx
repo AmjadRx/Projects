@@ -7,7 +7,7 @@
  * findings of a refused save or the warnings of the last one, each linked to its field, and the
  * files that changed on the draft after this editor loaded them, with Reload.
  */
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ExternalLink, Rocket, RotateCw, Save, Trash2 } from 'lucide-react';
 import { SITE_FILE, slugOfProjectFile } from '@/lib/admin/contract';
 import type { SaveState } from '../state/store';
@@ -161,11 +161,36 @@ function DeployLine({ deploy }: { deploy: DeployView }) {
   ) : null;
 }
 
+/** Room past the bar for a field's focus ring, in px. */
+const FOCUS_ROOM = 8;
+
+/**
+ * Keeps room at the bottom of the page for the bar, which covers it: a field that takes the focus, or
+ * that a finding leads to, scrolls clear of it. The bar's height changes with its list of problems.
+ */
+function useRoomFor(bar: RefObject<HTMLElement>): void {
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const { style } = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      style.scrollPaddingBottom = `${el.offsetHeight + FOCUS_ROOM}px`;
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      style.scrollPaddingBottom = '';
+    };
+  }, [bar]);
+}
+
 export function SaveBar({ deploy, sessionEnded, onSave, onPublish, onDiscard, onSignIn, onReload }: SaveBarProps) {
   const changed = useChangedFiles();
   const save = useAdmin((s) => s.save);
   const source = useAdmin((s) => s.info?.source ?? null);
   const listId = useId();
+  const bar = useRef<HTMLDivElement>(null);
+  useRoomFor(bar);
   const [mod, setMod] = useState('Ctrl');
   const [showFindings, setShowFindings] = useState(true);
 
@@ -180,7 +205,7 @@ export function SaveBar({ deploy, sessionEnded, onSave, onPublish, onDiscard, on
   const github = source === 'github';
 
   return (
-    <div className="adm-savebar" role="region" aria-label="Save and publish">
+    <div ref={bar} className="adm-savebar" role="region" aria-label="Save and publish">
       {findings.length > 0 ? (
         <div className="adm-savebar__findings">
           <button type="button" className="adm-savebar__toggle" aria-expanded={showFindings} aria-controls={listId} onClick={() => setShowFindings(!showFindings)}>

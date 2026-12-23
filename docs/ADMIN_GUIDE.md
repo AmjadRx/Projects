@@ -47,6 +47,25 @@ dashboard. Changing `ADMIN_PASSWORD` or `SESSION_SECRET` signs every session out
 - If GitHub refuses a save, the message names the refused call and, where GitHub says so, the
   permission the token lacks.
 
+## Page kinds and evidence
+
+- **Kind.** A page in the Projects tab is a project, a lab, coursework, or a competition. A lab or
+  coursework page is listed on `/labs`: it has a course (code, title, term, and the tools used), and
+  its domain is one of the groups of that page. Changing the kind adds or removes the course in the
+  same step, and a domain that is no group stays as it is, marked, until you choose one. These pages
+  do not show the maturity scale.
+- **Evidence.** Every page takes a list of things a visitor can open: an image, a document, a 3D
+  model, a video, or another file, from the media library or uploaded, or the address of a GitHub
+  repository or a link. Each item has a title, and a caption and a date when you give them. A file is
+  offered as a download only when its switch is on.
+- **Credit.** Each item says who did the work: own work, team work, issued, coursework, or team
+  coursework. A new item has no credit, and a save is refused until you choose it. A report on a lab
+  or coursework page is never credited as own or team work.
+- **Honors.** An honors entry takes pictures, videos, and 3D models as its evidence, which open over
+  the page. A certificate in a PDF goes in as a picture of its page.
+- Renaming a page updates the evidence that links to it, and deleting it removes that evidence, each
+  listed first like every other reference.
+
 ## The content check
 
 Every save runs the same check as `npm run check:content` over the whole site as it will be after
@@ -59,7 +78,14 @@ published. `docs/CONTENT_RULES.md` summarizes the rules.
 
 The warning list never blocks a save. It flags missing alt text or descriptions, a project without
 a cover, internal links to pages that do not exist, empty highlights, a file name that looks like a
-resume, and links of a kind the site does not use.
+resume, and links of a kind the site does not use. In a page's evidence only an image needs alt
+text, since the title names everything else.
+
+Below it, Settings lists what still **needs a photo**: every visible page without a cover, every
+honors entry without evidence, and every experience entry without a picture, with the kind of picture
+that would fit and a link to its editor. `npm run photos:needed` writes the same list to
+`docs/PHOTOS_NEEDED.md`. A picture on an experience entry is stored, but the Experience page does not
+show it yet.
 
 ## Preview, publish, and discard
 

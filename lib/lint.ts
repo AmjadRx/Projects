@@ -494,7 +494,7 @@ function mediaAddressFindings(file: string, value: unknown, path: PropertyKey[] 
 /** Vercel Blob, where the admin stores files over 4 MB: the same rule as isBlobUrl in lib/media.ts. */
 const BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/;
 /** An address the repository card can read. Stricter than parseRepoUrl (lib/github-repo.ts): written plainly, as GitHub shows it. */
-const REPOSITORY_ADDRESS = /^https:\/\/github\.com\/[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}\/(?!\.{1,2}\/?$)(?![^/]*\.git\/?$)[a-z0-9._-]{1,100}\/?$/i;
+export const REPOSITORY_ADDRESS = /^https:\/\/github\.com\/[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}\/(?!\.{1,2}\/?$)(?![^/]*\.git\/?$)[a-z0-9._-]{1,100}\/?$/i;
 /** Cloud-drive hosts that the DRIVE-LINK pattern does not name. */
 const DRIVE_HOSTS = /(?:^|\.)(?:drive\.usercontent\.google\.com|dropboxusercontent\.com|db\.tt)$/;
 

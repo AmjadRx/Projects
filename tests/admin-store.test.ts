@@ -75,6 +75,19 @@ describe('locate', () => {
     expect(project?.ids[0]).toBe(fieldId('content/projects/raven.json', 'blocks[2].left[0].md'));
   });
 
+  it('finds the course and the evidence of a page, and the evidence of an honor, by the row that holds them when the field is not drawn', () => {
+    const file = 'content/projects/lab-test-1l.json';
+    for (const [at, ...parents] of [
+      ['course.code', 'course'],
+      ['evidence[2].credit', 'evidence[2]', 'evidence'],
+      ['evidence[0].media.alt', 'evidence[0].media', 'evidence[0]', 'evidence'],
+    ]) {
+      expect(locate(file, at), at).toEqual({ tab: 'projects', slug: 'lab-test-1l', ids: [at, ...parents].map((p) => fieldId(file, p)), blocks: [] });
+    }
+    const honor = ['honors[3].evidence[0].alt', 'honors[3].evidence[0]', 'honors[3].evidence', 'honors[3]', 'honors'];
+    expect(locate(SITE_FILE, honor[0])).toEqual({ tab: 'honorsEdu', ids: honor.map((p) => fieldId(SITE_FILE, p)), blocks: [] });
+  });
+
   it('knows the tab of every key of content/site.json, so no finding falls back to Settings', () => {
     const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, SITE_FILE), 'utf8')) as object);
     expect(keys.filter((key) => !Object.hasOwn(SITE_KEY_TAB, key))).toEqual([]);

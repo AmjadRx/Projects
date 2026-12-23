@@ -11,7 +11,10 @@
  *   so it is found where it went; a block is also found by its id, which survives a revert;
  * - a row edited where it is (typing its alt text) keeps its position;
  * - a row that is removed is gone: the upload is left unplaced with a note, and the file stays in
- *   the library. Undo brings the row back, and the place with it.
+ *   the library. Undo brings the row back, and the place with it;
+ * - an evidence item is one place for its file, whichever field its kind draws. A change of its kind
+ *   leaves the upload with the item, which takes it as its new kind does, or keeps it waiting on its
+ *   row with a note.
  *
  * When the file is stored, `placeUpload` puts it in place with one functional edit of the store's
  * current state, never through a render's snapshot, so several uploads that finish in one burst
@@ -23,17 +26,18 @@
  */
 import { SITE_FILE } from '@/lib/admin/contract';
 import type { MediaRef } from '@/lib/types';
+import { EVIDENCE_KIND_WORDS, EVIDENCE_MEDIA, type EvidenceKind } from '../projects/evidence';
 import { pathOfEntry, type AdminState, type AdminStore } from '../state/store';
 import { getIn, joinPath, parsePath, updateIn, type PathSegment } from '../ui/paths';
-import { describeKinds, type MediaKind } from './logic';
+import { ACCEPT_ANY, describeKinds, type Accept, type MediaKind } from './logic';
 import type { ApplyOutcome, MovingTarget, StoredUpload } from './manager';
 
 /**
  * What a place receives: a MediaRef (`field`), the captions file of the video MediaRef at the
- * path (`captions`), one more item at the end of a list of MediaRefs (`list`), or the address of
- * any stored file (`filepick`, a `file` block).
+ * path (`captions`), one more item at the end of a list of MediaRefs (`list`), the address of any
+ * stored file (`filepick`, a `file` block), or the file of an evidence item (`evidence`).
  */
-export type PlaceKind = 'field' | 'captions' | 'list' | 'filepick';
+export type PlaceKind = 'field' | 'captions' | 'list' | 'filepick' | 'evidence';
 
 /** The scope of content/site.json. A project's scope is "project:<entry key>". */
 export const SITE_SCOPE = 'site';
@@ -58,9 +62,19 @@ export function contentOf(state: Pick<AdminState, 'doc'>, scope: string): unknow
   return doc.projects.find((e) => e.key === key)?.data;
 }
 
-/** The queue's name of a place: "field:project:content/projects/raven.json#blocks[2].media". */
+/** The media field of an evidence item, or the address field of one that is a file. */
+const EVIDENCE_FILE = /^(evidence\[\d+\]\.media)(?:\.src)?$/;
+
+/** The place a field stands for: its own, or, for either field of an evidence item's file, that item's. */
+function placeOf(kind: PlaceKind, path: string): { kind: PlaceKind; path: string } {
+  const item = kind === 'field' || kind === 'filepick' ? EVIDENCE_FILE.exec(path) : null;
+  return item ? { kind: 'evidence', path: item[1] } : { kind, path };
+}
+
+/** The queue's name of a field's place: "field:project:content/projects/raven.json#blocks[2].media". */
 export function targetName(kind: PlaceKind, scope: string, path: string): string {
-  return `${kind}:${scope}#${path}`;
+  const place = placeOf(kind, path);
+  return `${place.kind}:${scope}#${place.path}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -230,6 +244,18 @@ function isVideoRef(value: unknown): value is MediaRef {
   return isRecord(value) && value.kind === 'video' && typeof value.src === 'string';
 }
 
+/** The kind an evidence item has now, from the place of its file ("evidence[2].media"). */
+function evidenceKindAt(root: unknown, path: string): EvidenceKind {
+  return getIn(root, path.replace(/\.media$/, '.kind')) as EvidenceKind;
+}
+
+/** What an evidence item of this kind takes by upload; null for a repository and a link, which hold no file. */
+function evidenceAccept(kind: EvidenceKind): Accept | null {
+  if (kind === 'file') return ACCEPT_ANY;
+  const kinds = (EVIDENCE_MEDIA[kind] ?? []).filter((mediaKind) => mediaKind !== 'embed');
+  return kinds.length > 0 ? { type: 'media', kinds } : null;
+}
+
 /** One edit of the scope's current content: `recipe` gets the value at `path` as it is now. */
 function editAt(store: AdminStore, scope: string, path: string, recipe: (value: unknown) => unknown): void {
   if (scope === SITE_SCOPE) {
@@ -271,6 +297,18 @@ export function placeUpload(store: AdminStore, place: UploadPlace, result: Store
     case 'filepick':
       editAt(store, place.scope, path, () => result.main.src);
       return { applied: true, note: null };
+    case 'evidence': {
+      const kind = evidenceKindAt(root, path);
+      const takes = EVIDENCE_MEDIA[kind] ?? [];
+      // A file row holds any file by its address alone, so nothing said of its old file stays behind.
+      const media = kind === 'file' ? { src: result.main.src } : result.ref && takes.includes(result.ref.kind) ? result.ref : null;
+      if (!media) {
+        const why = `the item's kind is now ${EVIDENCE_KIND_WORDS[kind] ?? kind}, which takes ${takes.length > 0 ? describeKinds(takes) : 'no file'}`;
+        return { applied: false, note: `Stored in the media library. It was not placed, because ${why}.` };
+      }
+      editAt(store, place.scope, path, () => media);
+      return { applied: true, note: null };
+    }
   }
 }
 
@@ -282,13 +320,18 @@ export function placeUpload(store: AdminStore, place: UploadPlace, result: Store
 export function fieldTarget(store: AdminStore, kind: PlaceKind, file: string, path: string, accept: readonly MediaKind[] = []): MovingTarget | null {
   const scope = scopeOfFile(store.getState(), file);
   if (scope === null) return null;
-  const place = new UploadPlace(store, kind, scope, path);
+  const at = placeOf(kind, path);
+  const place = new UploadPlace(store, at.kind, scope, at.path);
   return {
     name: () => {
       place.sync();
       return place.name();
     },
     follow: (moved) => place.follow(moved),
+    accepts: () => {
+      const now = place.kind === 'evidence' ? place.path() : null;
+      return now === null ? null : evidenceAccept(evidenceKindAt(contentOf(store.getState(), scope), now));
+    },
     apply: (result) => placeUpload(store, place, result, accept),
   };
 }

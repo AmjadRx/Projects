@@ -1,11 +1,16 @@
 'use client';
 
-/** Honors and education (ARCHITECTURE.md 4 and 7): the two lists on the About page. */
-import type { Site } from '@/lib/types';
-import { FieldGrid, ListEditor, Section, TextArea, TextField, useSiteBinding } from '../ui';
+/**
+ * Honors and education (ARCHITECTURE.md 4 and 7): the two lists on the About page. An honor may hold
+ * evidence (ARCHITECTURE_R4.md section 8): the certificate, or another picture, video, or 3D model
+ * that opens in the lightbox, so a document is not offered.
+ */
+import type { Honor, Site } from '@/lib/types';
+import { MediaListField } from '../media/index';
+import { FieldGrid, ListEditor, Section, setIn, TextArea, TextField, useSiteBinding } from '../ui';
 import { TabFrame } from './common';
+import { SITE_MEDIA_FOLDER } from './model';
 
-type Honor = Site['honors'][number];
 type School = Site['education'][number];
 
 export function HonorsEduTab() {
@@ -35,6 +40,15 @@ export function HonorsEduTab() {
                 />
               </FieldGrid>
               <TextArea path={`${path}.note`} label="Note" rows={2} value={item.note} onChange={(note, edit) => update({ ...item, note }, edit)} />
+              <MediaListField
+                path={`${path}.evidence`}
+                label="Evidence (optional)"
+                hint="The certificate, or a photo of it. It opens over the page from this entry. For a certificate in a PDF, add a picture of its page."
+                accept={['image', 'video', 'embed', 'model']}
+                folder={SITE_MEDIA_FOLDER}
+                value={item.evidence ?? []}
+                onChange={(evidence, edit) => update(setIn(item, ['evidence'], evidence.length > 0 ? evidence : undefined), edit)}
+              />
             </>
           )}
         />
