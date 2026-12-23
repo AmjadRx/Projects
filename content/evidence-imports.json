@@ -1,199 +1,331 @@
 {
   "ev-0001": {
     "place": "content/projects/sierrathon-electronic-dice.json cover",
-    "words": "d2133ee800f4a2a026412d209d9959bd",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "bbaa625655042b56",
+      "caption": "119cfe66875927dc"
+    },
     "src": "/media/sierrathon-electronic-dice/board-3d-angle.webp",
     "file": "ccf6e8e83ad3e0b0c04295e486a94888"
   },
   "ev-0002": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "b0472efe0be521bb480f54c8d0b20b99",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "59ab4e138e26a794",
+      "caption": "0d208b2052997231"
+    },
     "src": "/media/sierrathon-electronic-dice/board-3d-top.webp",
     "file": "612f6324c9736e39cdee94bfe50be831"
   },
   "ev-0003": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "ee00de9e4ad8b3bd91d487b02ec467b4",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "aeac9b938e6c77a9",
+      "caption": "c36baf1db609a95a"
+    },
     "src": "/media/sierrathon-electronic-dice/board-3d-bottom.webp",
     "file": "078952d8448dc3190f91a61c038c6aa5"
   },
   "ev-0004": {
     "place": "content/site.json honor Possible Career Accelerator Fellow",
-    "words": "8de13f61a89a76158e03dcdaca55d49c",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "708ba7084df8bd5d",
+      "caption": "63ced8f65fe46cc5"
+    },
     "src": "/media/site/possible-certificate-of-completion.webp",
     "file": "4b06a43723dd2929ae6ea78b5e437f42"
   },
   "ev-0005": {
     "place": "content/site.json honor SolidWorks Certified Professional (CSWP)",
-    "words": "da92f41f5a9f1daf372c0f801f5f1096",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "38acbcbd54e6b11c",
+      "caption": "6476140692d5dcae"
+    },
     "src": "/media/site/mathworks-simulink-onramp.webp",
     "file": "e6f7ad48c859f083dbc961002604726c"
   },
   "ev-0006": {
     "place": "content/site.json honor SolidWorks Certified Professional (CSWP)",
-    "words": "1a17a41262af980335d480225c439f15",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "e909033383e3d5e2",
+      "caption": "755f634597872eae"
+    },
     "src": "/media/site/mathworks-simscape-onramp.webp",
     "file": "93334eeabbd4393b110edf8aaa8acca0"
   },
   "ev-0113": {
     "place": "content/projects/lab-ceng-43l.json evidence",
-    "words": "8b77e0f4dab5d67fb75c977c8d01df9c",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "75774623ef648864",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-ceng-43l/ceng-43l-01-lab-1-uniaxial-monotonic-tension-test.pdf",
     "file": "510a67ceb67c077a84c3b2d91ddc4e07"
   },
   "ev-0114": {
     "place": "content/projects/lab-ceng-43l.json evidence",
-    "words": "9be97efd765254f6ce21e7bf92de4556",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "d9f780d2bc04071c",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-ceng-43l/ceng-43l-02-torsion-test-lab-report.pdf",
     "file": "2a4a7643262135baf78b5bacf71f4d03"
   },
   "ev-0115": {
     "place": "content/projects/lab-ceng-43l.json evidence",
-    "words": "3e2e767f41a87b1066806e846c343abd",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "8d47ccb72c498a36",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-ceng-43l/ceng-43l-03-flexure-test-lab-report.pdf",
     "file": "0a9d5fdfb0e0b7842a40d4fd05c738f3"
   },
   "ev-0117": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "99304d488cb4fe617eff9960ab3b1b71",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "0a28254f4f899f89",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-01-lab-1-soup-can-geometry.pdf",
     "file": "bdaa027c69cc207b715342cfe78fab2d"
   },
   "ev-0118": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "b4f0dce4b1a63cb0fdfdb49986bd72c9",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "cd38fc34979afe58",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-02-lab-2-signs-statistics.pdf",
     "file": "12e3acd01ae68c84b6ef1cf97aba4b8e"
   },
   "ev-0119": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "2b33c0c4ab6e041860069692f2cca9c3",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "1cb105e2d6c47208",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-03-lab-3-cylindrical-geometry-optimization.pdf",
     "file": "ac06e66569be2e8a807d20d180fcc753"
   },
   "ev-0120": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "b210ce8d922977bb81393e44d85b2b32",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "e8975bfded7b1f7b",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-04-lab-4-statistical-analysis-of-friction.pdf",
     "file": "e4d96b09f740871dd10f3e594c6b0dd9"
   },
   "ev-0121": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "3a8abba4dce480379ec868eae2c3a818",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "a207b0770e88b656",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-05-lab-5-statistical-analysis-of-friction-experimen.pdf",
     "file": "072264ad4770e2acab6e5a3b2b7e97e1"
   },
   "ev-0122": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "f41e53ee221b3e0a855707042a9a05c3",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "7bbf2101aa8338be",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-06-lab-6-curve-fitting-polynomials-to-data-using-le.pdf",
     "file": "2c47b14e6fc10b1b53532509cd89f516"
   },
   "ev-0123": {
     "place": "content/projects/lab-mech-45l.json evidence",
-    "words": "a1cca5c91c64120466def3b52fb6478e",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "4808f436783057fd",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-45l/mech-45l-07-lab-8-c-name-and-age-program.pdf",
     "file": "4e7e040bc52d7761ec9daab884a68d48"
   },
   "ev-0125": {
     "place": "content/projects/lab-ecen-104l.json evidence",
-    "words": "a59107f1c94135b6982b34d6fae08658",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "a516199d177e6d1d",
+      "credit": "21db4a14f5435ff4"
+    },
     "src": "/media/lab-ecen-104l/ecen-104l-02-lab-3-electromagnetic-induction-and-faraday-s-la.pdf",
     "file": "a36f52ab53555e81906b03a6b8638ec6"
   },
   "ev-0130": {
     "place": "content/projects/lab-mech-123l.json evidence",
-    "words": "1be7f37c304360c6cdfd3c4abc9ea740",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "378ef89ffc0cc5d8",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-123l/mech-123l-02-lab-8-heat-exchanger-tube-in-tube-parallel-count.pdf",
     "file": "f42da8aa1cca7fab84901dabddd2bcc7"
   },
   "ev-0131": {
     "place": "content/projects/lab-mech-123l.json evidence",
-    "words": "9eaee348685a46ad5fcbc5e3a1e634af",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "f36126f5287aae4c",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-123l/mech-123l-03-lab-9-ir-thermometers-and-practical-temperature.pdf",
     "file": "666dc05291b08488481ba2a346e36bd0"
   },
   "ev-0132": {
     "place": "content/projects/lab-mech-160l.json evidence",
-    "words": "cec656274a79b2feb1e86c416243fd87",
+    "words": {
+      "kind": "64ac8e615520cd1a",
+      "title": "7bf8efc1ebfd9e1a",
+      "credit": "1ef960abe3129774"
+    },
     "src": "/media/lab-mech-160l/mech-160l-01-lab-1-labview-introduction.pdf",
     "file": "6f152b2aa3d3ddeb3042f2a84fbfdd16"
   },
   "ev-0201": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "9732d680fca41f85ac72bf305b1aa173",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "7b1398fc3a44b98d",
+      "caption": "d3795da8c4b43ce1"
+    },
     "src": "/media/sierrathon-electronic-dice/schematic.webp",
     "file": "87f287183b92542dee7c41ab58617715"
   },
   "ev-0202": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "7ec16a225a215bb20e42c952122026c9",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "339f730edb10b24c",
+      "caption": "b9c9ead7a9396eb1"
+    },
     "src": "/media/sierrathon-electronic-dice/top-copper.webp",
     "file": "8d0582c55bfd55a4b433f17d5a174e85"
   },
   "ev-0203": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "2b061099bbbbd990074bac1f4443d916",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "f6d3ddbc57991645",
+      "caption": "439fb75cff94fa54"
+    },
     "src": "/media/sierrathon-electronic-dice/fabrication-drawing.webp",
     "file": "90b6e1f0198c74034a3ae92692b14d73"
   },
   "ev-0204": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "0e239abf27c21e08004d81e18aca958f",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "4c09e73b0438a0f7",
+      "caption": "09ffe3a7c9a878db"
+    },
     "src": "/media/sierrathon-electronic-dice/with-the-prize.webp",
     "file": "6d20a55bd732ac3138a7fe9f48faf764"
   },
   "ev-0205": {
     "place": "content/projects/dbvf-senior-design.json cover",
-    "words": "08aab89a42884c12e3c68c63e5e9d4b6",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "0964b264522a2c26",
+      "caption": "87f070d22e18ae55"
+    },
     "src": "/media/dbvf-senior-design/pegasus-cad-render.webp",
     "file": "ce684053a4005a64ce5add3575415f48"
   },
   "ev-0206": {
     "place": "content/projects/dbvf-senior-design.json gallery",
-    "words": "a385b09beae6d3ddd35c232b4dedd7be",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "2b80c7d4e6521957",
+      "caption": "2decbeef64ebbafa"
+    },
     "src": "/media/dbvf-senior-design/electrical-architecture-aircraft.webp",
     "file": "68c66d26ebae9632185b9fc7deb7dd9a"
   },
   "ev-0207": {
     "place": "content/projects/dbvf-senior-design.json gallery",
-    "words": "8eb66ae6be13adff8844aa833b6c8c43",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "350c801570324f39",
+      "caption": "ceffbb71b97c9543"
+    },
     "src": "/media/dbvf-senior-design/electrical-architecture-ground.webp",
     "file": "c2f4b8b10c5ced64c530362ed54ccc13"
   },
   "ev-0208": {
     "place": "content/projects/moonlamp.json cover",
-    "words": "9d1345ec0df8a8c83e59f68c081ed44b",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "e3c7fb20aba06bde",
+      "caption": "42b4ca22bea9bde1"
+    },
     "src": "/media/moonlamp/lit-full.webp",
     "file": "537d1c095c92f2d99de4a711545148b7"
   },
   "ev-0209": {
     "place": "content/projects/moonlamp.json gallery",
-    "words": "d1caed4a1b7492471709d6e560e28f23",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "0c8d305ce305150a",
+      "caption": "061c41e32b268fd9"
+    },
     "src": "/media/moonlamp/lit-partial-phase.webp",
     "file": "c0dedb4182bf55a63b7133af132d85b7"
   },
   "ev-0210": {
     "place": "content/projects/moonlamp.json gallery",
-    "words": "2bcebd5d3fcd09895cb5cdf2c525473a",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "f870b2362870a1ec",
+      "caption": "4f01d9b6cbbf3b92"
+    },
     "src": "/media/moonlamp/glowing-at-dusk.webp",
     "file": "cf792b887d26df98322c61da22658f79"
   },
   "ev-0211": {
     "place": "content/projects/moonlamp.json gallery",
-    "words": "e8fb52347d1a82135278656d7b472ee7",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "805ff47241409221",
+      "caption": "1e2e19c9261f089c"
+    },
     "src": "/media/moonlamp/on-the-bench.webp",
     "file": "aef2a749122f9eec941ee86691334df4"
   },
   "ev-0212": {
     "place": "content/projects/sierrathon-electronic-dice.json gallery",
-    "words": "798c786a7308e0f9e68b4cb3c26b875c",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "370a5aadc64275c1",
+      "caption": "a08a30b322566e6e"
+    },
     "src": "/media/sierrathon-electronic-dice/results-announcement.webp",
     "file": "cca4dff58e6f3b9e04dd36951dc5520d"
   },
   "ev-0213": {
     "place": "content/site.json honor Abstract accepted with publication, ICNS 2027 (IEEE and AIAA)",
-    "words": "12d5a52f36eb20b6c75439efe6ad4691",
+    "words": {
+      "kind": "affa657b3c3e9337",
+      "alt": "85428c6cee54fa33",
+      "caption": "b86de54b9d462021"
+    },
     "src": "/media/site/icns-logo.webp",
     "file": "b79376667e217a65b9c97766d7ab3620"
   }

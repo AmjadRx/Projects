@@ -38,6 +38,9 @@ const SIGNATURES = {
   glb: ['glb'],
 };
 
+/** Types that the uploader turns into others, so the site has none of them. */
+export const CONVERTED_IN_ADMIN = new Set(['heic', 'heif', 'step', 'stp']);
+
 const WAITS = {
   drawing: 'An SVG drawing is made safe only by the uploader in the admin.',
   audio: 'A sound file goes through the uploader in the admin, which shows the names in it.',
@@ -189,6 +192,6 @@ export async function convert(bytes, { ext, group }) {
 
 /** The extension a file will have on the site, known from its name alone. */
 export function storedExtension(ext, group) {
-  if (group === 'image') return 'webp';
-  return ext === 'mov' ? 'mp4' : ext;
+  const converted = { image: 'webp', model: 'glb' }[group];
+  return converted ?? (ext === 'mov' ? 'mp4' : ext);
 }

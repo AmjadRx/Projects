@@ -50,8 +50,8 @@ Schema 3.1 adds optional fields, so older content is valid as it is and `schemaV
 
 An evidence item of kind `file` may leave the `kind` of its media reference out, since a ZIP or a CAD
 file has none. The site hosts every evidence file itself, in the repository or in Blob; the content
-check refuses any other address, a cloud-drive link, and a report on a lab page credited as own or
-team work.
+check refuses any other address (a YouTube or Vimeo video aside), a cloud-drive link, and a report on a
+lab page credited as own or team work.
 
 ## Pages
 
@@ -84,10 +84,11 @@ not found" page. Every public page is static. Also:
 
 ## The public feed
 
-`/portfolio.json` holds what a visitor can see on the site, for other tools to read, and
-`/portfolio.md` says the same as plain Markdown. Both are files built with the site from its visible
-content (`lib/portfolio.ts`), and every page's head links them with `rel="alternate"`. Neither carries
-an email address or a phone number: a link to one is left out, and so is any text that holds one.
+`/portfolio.json` holds what a visitor can see on the site, and each page's tags, for other tools to
+read; `/portfolio.md` says the same as plain Markdown. Both are files built with the site from its
+visible content (`lib/portfolio.ts`), and the head of every page but the not found page links them with
+`rel="alternate"`. Neither carries an email address or a phone number: a link to one is left out, and
+so is any text that holds one.
 
 | key | what it holds |
 |---|---|
@@ -104,7 +105,7 @@ Every list holds items of one shape:
 |---|---|
 | `id` | a page's slug, or a slug of the title for the rest; the same on every build, and used once in its list |
 | `title` | the page's title; for a job, the role and the company; for education, the degree and the school |
-| `summary` | one line: a page's pitch, a job's first bullet, an honor's note. Absent when the site has none |
+| `summary` | one line: a page's pitch, a job's first bullet, an honor's note, a school's details. Absent when the site has none |
 | `dates` | as the site writes them, such as "Feb 2026 to present". Absent when the site has none |
 | `tags` | a page's tags, or a skill's group; empty for the rest |
 | `url` | the full address of the page that shows it |
@@ -120,15 +121,19 @@ Every list holds items of one shape:
   reference where the item says: a cover, a gallery, the hero, a page's evidence, or an honors entry.
   A file over 4 MB is listed for an upload in the admin instead. It reads nothing outside the folder
   it is given and never uses the network.
-  - **What it checks.** The content rules and the private terms run over an item's words and over the
-    words inside a document (which may keep its dashes). A PDF must show the same pages after it is
+  - **What it checks.** The content rules run over an item's words. Over the words inside a document run
+    the two that hold for any text (no cloud-drive link, the owner's name spelled right) and the private
+    terms, where `CONTENT_BLOCKLIST` is set: the report says how many were checked. `check:content` reads
+    the documents of the site for those terms again before every build that has the list, as on Vercel.
+    A PDF must show the same pages after it is
     cleaned, and one with a bookmark that says what no page shows is skipped. An item that fails is
     skipped with the reason, and the others go on. It cannot tell whether a name on a page may be
     public: that is decided before an item is released.
   - **Running it again.** A run with nothing new changes nothing. `content/evidence-imports.json`,
     committed with an import, holds the place of each item and digests of its words and its file, so a
     later run knows its own work from the owner's: a cover chosen in the admin, a picture replaced or
-    taken off, and better words all stay.
+    taken off, and better words all stay. It writes only the words that the manifest has changed since,
+    and takes back a caption that the manifest has dropped.
 - **`npm run photos:needed`** writes `docs/PHOTOS_NEEDED.md`: every visible page without a cover, and
   every honors and experience entry without a picture, with the kind of picture that would fit. The
   admin shows the same list.

@@ -11,7 +11,7 @@
 # No step prints a secret: the checks below see only whether each one is set.
 #
 # The build job builds once; the Lighthouse and end-to-end jobs measure that build as soon as it is
-# packed, while the build tests run their own two builds beside them.
+# packed, while the build tests run their own three builds beside them.
 #
 # Every action is pinned to a full commit SHA, checked against its releases page (V3_PLAN.md 4.4).
 

@@ -74,7 +74,7 @@ Phase 0 of the v3 build (`ARCHITECTURE.md` section 14). Written on 2026-11-16 on
 | `updates/2026-12-23-labs/pages/lab-mech-160l.json` | `e66f7e84a04f` |
 | `updates/2026-12-23-labs/pages/lab-mech-45l.json` | `5fdda2100cff` |
 
-The manifest stays the same when a file it names is replaced, as several were on 2026-12-22 and 2026-12-23. `content/evidence-imports.json` holds the digest of each file that was imported.
+The manifest stays the same when a file it names is replaced, as several were on 2026-12-22 and 2026-12-23. `content/evidence-imports.json` holds a digest of each file as the site stores it, after it was converted. To see whether a file of the handoff has changed, run the importer again: it reports the item as updated.
 
 **Repository at `0b35c7a`.** Every file under `app/` (the pages, layout, template, not-found page, robots, sitemap, and the five API routes), every file under `components/` and `lib/`, `app/globals.css`, the configuration files (`package.json`, `next.config.mjs`, `tailwind.config.ts`, `postcss.config.mjs`, `tsconfig.json`, `vercel.json`, `netlify.toml`, `.gitignore`, `.eslintrc.json`, `.prettierrc`), `README.md`, `LICENSE`, the resolved versions in `package-lock.json`, the git history, and the remote branches.
 

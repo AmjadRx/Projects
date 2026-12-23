@@ -18,12 +18,13 @@
  *   picture, and an honors picture have no id, and are found by the address their file gets. Only
  *   the fields the manifest gives are set, and no file is written that would not change.
  * - content/evidence-imports.json records what an import left on the site for each item: its place,
- *   its words, and its file. What is different later was changed there since, and stays: a cover
- *   chosen in the admin, a face blurred, better words, a picture taken off. The importer writes over
+ *   each of its words, and its file. What is different later was changed there since, and stays: a
+ *   cover chosen in the admin, a face blurred, better words, a picture taken off. A later import
+ *   writes only the words that the manifest has changed, and takes back only its own. It writes over
  *   its own files only, and lists only those as files to delete.
  * - The rules and the private terms are read as scripts/check-content.mjs reads them. They run over
- *   the item's words, the public name of its file, and the words of a document, which may keep its
- *   dashes. A hit is reported by its place and its rule, never by the words.
+ *   the item's words and the public name of its file, and those that hold for any text over the words
+ *   of a document. A hit is reported by its place and its rule, never by the words.
  *
  * The importer reads the given folder and the repository, and writes only content/ and
  * public/media/. Usage: node scripts/evidence-import.mjs <evidence folder> [--private-repository]
@@ -36,9 +37,10 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { z } from 'zod';
-import { AdminOnly, convert, storedExtension } from './evidence-convert.mjs';
+import { AdminOnly, CONVERTED_IN_ADMIN, convert, storedExtension } from './evidence-convert.mjs';
 import { FileProblem } from './evidence-metadata.mjs';
 import { samePicture } from './evidence-picture.mjs';
+import { hitInWords } from './evidence-words.mjs';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 18)) {
@@ -235,22 +237,14 @@ function checkWords(check, item, name) {
   }
 }
 
-/**
- * Skips a file whose own words trip a rule or hold a private term, as the admin's uploader does: a
- * report that links to a cloud drive or misspells the owner's name is on the site as much as any
- * page. Only the rule about dashes is left out, which is about how the site itself is written.
- */
+/** The rules that hold for any text on the site. The others are about its own claims and its own writing, which a report's are not. */
+const FILE_RULES = new Set(['DRIVE-LINK', 'NAME-SPELLING']);
+
+/** Skips a file whose own words hold a private term or trip one of those rules: a report is on the site as much as any page. */
 function checkFileWords(check, words) {
-  const rules = check.rules.filter(({ id }) => id !== 'DASH');
-  // A link writes a space, and any other letter it wants, as "%20".
-  const plain = (text) => text.replace(/(?:%[0-9a-f]{2})+/gi, (run) => Buffer.from(run.replaceAll('%', ''), 'hex').toString()).replace(/\s+/g, ' ');
-  for (const { where, pieces } of words) {
-    // A file may cut a line, a name, or a word into pieces, so they are read together and apart.
-    for (const glue of ['', ' ']) {
-      const [hit] = checkText(plain(pieces.join(glue)), rules, check.blocklist);
-      if (hit) throw new FileProblem(`Its file, ${describe(check, { path: where, ...hit })}`);
-    }
-  }
+  const rules = check.rules.filter(({ id }) => FILE_RULES.has(id));
+  const hit = hitInWords(words, { checkText, rules, blocklist: check.blocklist });
+  if (hit) throw new FileProblem(`Its file, ${describe(check, hit)}`);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -294,14 +288,20 @@ const mentions = (data, src) => stringValues(data).some(({ text }) => text.inclu
 // What earlier imports did
 // ---------------------------------------------------------------------------------------------
 
-/** By manifest id: the place an item went to, the manifest's words and the file it left there as digests, and the file's address. */
+/**
+ * By manifest id: the place an item went to, the digest of each word the manifest gave it, and the
+ * address and the digest of the file it left there. An item whose file the owner uploaded in the
+ * admin has the digest of the evidence file (`source`) and of what was uploaded for it (`upload`).
+ */
 const Records = z.record(
   z.string(),
   z.strictObject({
     place: z.string(),
-    words: z.string(),
+    words: z.partialRecord(z.enum(['kind', 'url', 'title', 'alt', 'caption', 'credit', 'date', 'download']), z.string()),
     src: z.string().regex(/^\/media\/[\w-]+\/\w[\w.-]*$/).optional(),
     file: z.string().optional(),
+    source: z.string().optional(),
+    upload: z.string().optional(),
   }),
 );
 
@@ -323,9 +323,36 @@ const isText = (ext) => ext === 'csv' || ext === 'txt';
 /** The digest of a file. Git may have given a text the line ends of this computer, so those do not count. */
 const digestOf = (ext, bytes) => digest(isText(ext) ? bytes.toString('latin1').replace(/\r\n/g, '\n') : bytes);
 
-/** The digest of what the manifest says about an item. */
-const wordsOf = ({ kind, title, alt, caption, credit, date, download, url }) =>
-  digest(JSON.stringify([kind, title, alt, caption, credit, date, download, url]));
+/** The digest of one word of an item, or undefined for one that is not there. */
+const markOf = (value) => (value === undefined ? undefined : digest(JSON.stringify(value)).slice(0, 16));
+
+/** What the manifest says about an item, by field. A field that says nothing is as good as missing. */
+const wordsOf = ({ kind, url, title, alt, caption, credit, date, download }) => ({
+  kind,
+  url,
+  title: given(title),
+  alt: given(alt),
+  caption: given(caption),
+  credit,
+  date: given(date),
+  download: download || undefined,
+});
+
+/**
+ * What the site has at a place, as a record names it: undefined when the page or the honors entry is
+ * not there any more, or goes by another name.
+ */
+function contentAt(content, place) {
+  const [file, kind, ...rest] = place.split(' ');
+  const data = content.get(file);
+  const part = rest.join(' ');
+  if (data === undefined || kind === 'cover') return data?.cover;
+  if (kind === 'gallery') return data.blocks;
+  if (kind === 'evidence') return data.evidence ?? [];
+  if (kind === 'hero') return data.settings[part === 'model' ? 'heroModel' : 'heroMedia'];
+  const honor = data.honors.find(({ title }) => title === part);
+  return honor && (honor.evidence ?? []);
+}
 
 // ---------------------------------------------------------------------------------------------
 // Placing a reference
@@ -357,6 +384,19 @@ function without(target, key) {
   return Object.fromEntries(Object.entries(target).filter(([name]) => name !== key));
 }
 
+/**
+ * `target` with the words of the manifest that changed since they were last `told`, and without those
+ * it has taken back, unless the site says something else there by now.
+ */
+function withWords(target, { item, told }, names, order) {
+  const words = wordsOf(item);
+  return names.reduce((out, name) => {
+    if (markOf(words[name]) === told[name]) return out;
+    if (words[name] !== undefined) return withFields(out, { [name]: words[name] }, order);
+    return markOf(out[name]) === told[name] ? without(out, name) : out;
+  }, target);
+}
+
 /** True for the address in Vercel Blob of a file the admin stored under the item's name, which gets twelve digits at its end. */
 const isUpload = ({ target, name }, src = '') =>
   isBlobUrl(src) && src.replace(/-[0-9a-f]{12}(?=\.\w+$)/, '').endsWith(`/${target.folder}/${name}`);
@@ -368,10 +408,9 @@ const isItsFile = (file, { src } = {}) => Boolean(src) && (src === file.src || s
  * The item's media reference, made from the one that is there. Another address is another file, so
  * what described the old one (its focal point, its poster) goes with it.
  */
-function mediaRef(current, file, words = { alt: given(file.item.alt), caption: given(file.item.caption) }) {
-  const stays = current?.src === file.src || isUpload(file, current?.src);
-  if (stays && file.isTold) return current;
-  return withFields(stays ? current : {}, { kind: file.kind, src: stays ? current.src : file.src, ...words }, KEYS.media);
+function mediaRef(current, file, names = ['alt', 'caption']) {
+  if (current?.src === file.src || isUpload(file, current?.src)) return withWords(current, file, names, KEYS.media);
+  return withWords({ kind: file.kind, src: file.src }, { ...file, told: {} }, names, KEYS.media);
 }
 
 /** A list with an entry added where the manifest has it: after the nearest earlier item it holds, else before the nearest later one. */
@@ -441,24 +480,16 @@ const PLACES = {
     const { item, src } = file;
     const list = page.evidence ?? [];
     const own = list.findIndex(({ id }) => id === item.id);
-    const at = own === -1 ? list.findIndex(({ media }) => isUpload(file, media?.src)) : own;
+    // An item that the owner made in the admin for this file has an id of its own there.
+    const at = own === -1 ? list.findIndex(({ id, media }) => !order.includes(id) && isItsFile(file, media)) : own;
     const before = list[at];
     // A file the owner chose instead keeps its own kind and description.
     const isChosen = src !== undefined && Boolean(before?.media?.src) && !isItsFile(file, before.media);
-    const fields = {
-      id: item.id,
-      kind: isChosen ? undefined : item.kind,
-      media: src === undefined || isChosen ? undefined : mediaRef(before?.media, file, { alt: given(item.alt) }),
-      url: item.url,
-      title: given(item.title),
-      caption: given(item.caption),
-      credit: item.credit,
-      date: given(item.date),
-      download: item.download || undefined,
-    };
-    let after = withFields(before ?? {}, file.isTold ? { media: fields.media } : fields, KEYS.evidence);
+    const media = src === undefined || isChosen ? undefined : mediaRef(before?.media, file, ['alt']);
+    const names = [...(isChosen ? [] : ['kind']), 'url', 'title', 'caption', 'credit', 'date', 'download'];
+    let after = withFields(before ?? {}, { id: item.id, media }, KEYS.evidence);
+    after = withWords(after, before ? file : { ...file, told: {} }, names, KEYS.evidence);
     after = without(after, src === undefined ? 'media' : 'url');
-    if (item.download === false && !file.isTold) after = without(after, 'download');
     const evidence = before ? list.with(at, after) : inserted(list, after, ({ id }) => id, order);
     return { data: after === before ? page : withFields(page, { evidence }, KEYS.page), before, after };
   },
@@ -531,6 +562,7 @@ function fileOf(item, { folder, place }) {
     throw new FileProblem('Its file name has no extension that says what the file is.');
   }
   const type = fileTypeOf(name.ext);
+  if (CONVERTED_IN_ADMIN.has(name.ext)) throw new AdminOnly(`A .${name.ext} file is converted by the uploader in the admin.`);
   if (!type) throw new FileProblem(`The site does not take .${name.ext} files.`);
   if (item.kind !== 'file' && item.kind !== type.kind) throw new FileProblem(`Its kind is "${item.kind}", which a .${name.ext} file is not.`);
   if (place !== 'evidence' && !['image', 'video', 'model'].includes(type.kind)) {
@@ -548,11 +580,30 @@ function resolveItem(item, content) {
   return { ...file, target, spot: [target.file, target.place, part].filter(Boolean).join(' ') };
 }
 
+/**
+ * True when a place from an earlier import is the same page or honors entry under another name:
+ * nothing goes by the old name, and something that an import left there is at the new one.
+ */
+function hasNewName(from, to, { content, earlier }) {
+  const [file, kind] = from.split(' ');
+  const [newFile, newKind] = to.split(' ');
+  const isHonor = kind === 'honor';
+  if (kind !== newKind || (isHonor ? contentAt(content, from) !== undefined : content.has(file))) return false;
+  const now = isHonor ? contentAt(content, to) : content.get(newFile);
+  return [...earlier].some(
+    ([id, { place, src }]) =>
+      (isHonor ? place === from : place.startsWith(`${file} `)) && ((src !== undefined && mentions(now, src)) || now.evidence?.some((each) => each.id === id)),
+  );
+}
+
 /** An item that is not for the site any more, or not for this one. */
 class Withdrawn extends FileProblem {}
 
 /** An item that the owner took off the site, or whose place he gave to something else. */
 class Changed extends FileProblem {}
+
+/** An item that the site still shows where the manifest had it before. */
+class Elsewhere extends FileProblem {}
 
 /** The file of an item as the site gets it: converted, checked, and small enough for the repository. */
 async function fileFor({ item, type }, { folder, check }) {
@@ -566,6 +617,17 @@ async function fileFor({ item, type }, { folder, check }) {
     throw new AdminOnly(`Its file is ${formatBytes(out.bytes.length)}, and the repository takes up to ${formatBytes(REPO_MAX_BYTES)}.${metadata}`);
   }
   return out;
+}
+
+/**
+ * The digest of what the owner uploaded in the admin for an item: the address of a file in Vercel
+ * Blob, or the file at the item's address when no import wrote it. Null when there is neither.
+ */
+function uploadOf(shown, { src, was }, { root }) {
+  if (isBlobUrl(shown)) return digest(shown);
+  const full = path.join(root, 'public', src);
+  const stored = fs.existsSync(full) ? digestOf(path.extname(src).slice(1), fs.readFileSync(full)) : null;
+  return stored === was?.file ? null : stored;
 }
 
 /**
@@ -607,10 +669,12 @@ async function importItem(raw, context) {
   const item = parsed.data;
   const was = records.get(item.id);
   const resolved = resolveItem(item, content);
-  const { target, src, spot } = resolved;
-  // The words of the manifest are written once. What the owner makes of them on the site stays.
-  const words = wordsOf(item);
-  const file = { ...resolved, was, isTold: was?.place === spot && was.words === words };
+  const { target, spot } = resolved;
+  const isRenamed = was !== undefined && was.place !== spot && hasNewName(was.place, spot, context);
+  const isSame = was?.place === spot || isRenamed;
+  // A renamed page keeps its files in the folder of its old name, as in the admin.
+  const src = isSame && was.src?.endsWith(`/${resolved.name}`) ? was.src : resolved.src;
+  const file = { ...resolved, src, was, told: isSame ? was.words : {} };
   checkWords(check, item, file.name);
 
   // Two items for one thing would undo each other on every import. The one that is on the site has it, or else the first.
@@ -624,44 +688,59 @@ async function importItem(raw, context) {
   if (target.place !== 'evidence' && done.some((other) => other.spot === spot && (alone || other.src === src))) {
     throw new FileProblem(alone ? 'An earlier item takes this place.' : 'An earlier item puts the same file there.');
   }
-  // An item that the manifest moves to another page would stay on the first one too, and nothing would remember it there.
-  const elsewhere = [...content].filter(([page]) => page !== target.file).map(([, data]) => data);
+  // An item that the manifest moves would stay where it was too, and nothing would remember it there.
   const isShared = known.some((other) => other.released && other.item.id !== item.id && other.src === was?.src);
-  const hasMoved = was?.src !== undefined && was.src !== src && !isShared;
-  if (
-    (target.place === 'evidence' && elsewhere.some((data) => data.evidence?.some(({ id }) => id === item.id))) ||
-    (hasMoved && elsewhere.some((data) => shows(data, { ...resolved, src: was.src })))
-  ) {
-    throw new FileProblem('It is on another page already. Remove it there first.');
-  }
+  const hasId = (data) => data.evidence?.some(({ id }) => id === item.id);
+  const isElsewhere = target.place === 'evidence' && !hasId(content.get(target.file)) && [...content.values()].some(hasId);
+  const hasMoved = was?.src !== undefined && !isSame && !isShared && shows(contentAt(content, was.place), { ...resolved, src: was.src });
+  if (isElsewhere || hasMoved) throw new Elsewhere('It is in another place on the site already. Remove it there first.');
 
   const order = known.filter((other) => other.spot === spot).map((other) => (target.place === 'evidence' ? other.item.id : other.src));
-  const { data, before, after, other } = PLACES[target.place](content.get(target.file), file, order);
+  const placed = PLACES[target.place](content.get(target.file), file, order);
+  const { data, after, other } = placed;
   // An older cover makes room for the item once. One that was chosen since, or in the admin, which alone writes a store, stays.
-  const isGone = before === undefined && was?.place === spot;
+  const isGone = placed.before === undefined && isSame;
   if (isGone || (other?.src && other.store)) {
     // The place stays this item's, so that no other item for the same thing fills it.
     done.push(file);
+    if (isRenamed) records.set(item.id, { ...was, place: spot });
     throw new Changed(other?.src ? `The site has another ${target.place}, which stays.` : 'It was taken off, moved, or renamed on the site, and is left so.');
   }
   const problem = problemIn(new Map(content).set(target.file, data), target.file, check);
   if (problem) throw new FileProblem(`${target.file} would not pass the content check: ${problem}`);
 
-  const changes = before ? changedFields(before, after) : [];
-  const line = { id: item.id, to: target.name, place: target.place, isNew: before === undefined, changes };
-  const record = { place: spot, words, src: was?.src, file: was?.file };
+  const changes = placed.before ? changedFields(placed.before, after) : [];
+  const line = { id: item.id, to: target.name, place: target.place, isNew: placed.before === undefined, changes };
+  const marks = Object.entries(wordsOf(item)).filter(([, word]) => word !== undefined).map(([name, word]) => [name, markOf(word)]);
+  const record = { place: spot, words: Object.fromEntries(marks) };
   const shown = (after.media ?? after).src;
   let isTheirs = src !== undefined && shown !== src && !isBlobUrl(shown);
-  if (src !== undefined && shown === src) {
-    const out = await fileFor(file, context);
-    const { state, file: stored } = await compareFile(file, out, context);
-    if (state === 'new') {
-      media.set(src, out.bytes);
-      changes.push('the file');
+  if (isTheirs) Object.assign(record, { src: was?.src, file: was?.file });
+  else if (src !== undefined) {
+    const upload = placed.before && uploadOf(shown, file, context);
+    const out = isBlobUrl(shown)
+      ? null
+      : await fileFor(file, context).catch((error) => {
+          // What only the admin can bring in, the owner has brought in there.
+          if (error instanceof AdminOnly && upload) return null;
+          throw error;
+        });
+    if (out) {
+      const { state, file: stored } = await compareFile(file, out, context);
+      if (state === 'new') {
+        media.set(src, out.bytes);
+        changes.push('the file');
+      }
+      isTheirs = state === 'theirs';
+      Object.assign(record, { src, file: stored ?? digestOf(out.ext, out.bytes) });
+      Object.assign(line, { src, size: out.bytes.length, removed: out.removed });
+    } else {
+      const source = digest(fs.readFileSync(locate(context.folder, item.file)));
+      if (was?.source !== undefined && was.source !== source && was.upload === upload) {
+        throw new AdminOnly('Its file in the evidence folder was replaced after it was uploaded. Upload it again.');
+      }
+      Object.assign(record, { source, upload });
     }
-    isTheirs = state === 'theirs';
-    Object.assign(record, { src, file: stored ?? digestOf(out.ext, out.bytes) });
-    Object.assign(line, { src, size: out.bytes.length, removed: out.removed });
   }
   if (isTheirs) line.left = 'The site has another file for it, which stays.';
 
@@ -684,8 +763,9 @@ function leftOf(id, { root, content, known, records, done }) {
   const address = records.get(id)?.src ?? entry?.src;
   const src = done.some((other) => other.src === address) ? undefined : address;
   const hasId = (data) => data.evidence?.some((each) => each.id === id);
-  // A file that the owner uploaded in the admin has an address of its own, which only its reference shows.
-  const hasFile = (data) => src !== undefined && (mentions(data, src) || (entry !== undefined && shows(data, entry)));
+  // A file that the owner uploaded in the admin has an address of its own, under the item's name.
+  const isUploaded = (data) => entry?.name !== undefined && stringValues(data).some(({ text }) => isUpload(entry, text));
+  const hasFile = (data) => src !== undefined && (mentions(data, src) || isUploaded(data));
   const pages = [...content].filter(([, data]) => hasId(data) || hasFile(data));
   const places = pages.map(([file, data]) => (file === SITE_FILE ? 'the site' : data.slug));
   if (src !== undefined && fs.existsSync(path.join(root, 'public', src))) places.push(src);
@@ -723,7 +803,7 @@ export async function importEvidence({ evidence, root, privateRepository = false
   });
 
   // `media` holds the files to write, by address, until every item is done.
-  const context = { folder, root, privateRepository, check, content, known, records, done: [], media: new Map() };
+  const context = { folder, root, privateRepository, check, content, known, records, earlier, done: [], media: new Map() };
   const report = {
     items: items.length,
     privateRepository,
@@ -734,9 +814,11 @@ export async function importEvidence({ evidence, root, privateRepository = false
     changed: [],
     skipped: [],
     waiting: [],
+    dropped: [],
   };
   const failed = [];
-  for (const [index, raw] of items.entries()) {
+  const again = [];
+  const attempt = async ([index, raw], isLast) => {
     const id = labelOf(check, raw, index);
     try {
       const line = await importItem(raw, context);
@@ -745,6 +827,10 @@ export async function importEvidence({ evidence, root, privateRepository = false
       else if (line.left) report.changed.push({ id, reason: line.left });
       else report.unchanged.push(line);
     } catch (error) {
+      if (error instanceof Elsewhere && !isLast) {
+        again.push([index, raw]);
+        return;
+      }
       // The message of any other error could hold a path of this computer.
       const entry = { id, reason: error instanceof FileProblem ? error.message : `It could not be read (${error.code ?? error.name}).` };
       if (error instanceof Changed) report.changed.push(entry);
@@ -753,7 +839,10 @@ export async function importEvidence({ evidence, root, privateRepository = false
         failed.push({ entry, raw, isWithdrawn: error instanceof Withdrawn });
       }
     }
-  }
+  };
+  for (const entry of items.entries()) await attempt(entry, false);
+  // An item that came after may have taken the place that this one had to leave first.
+  for (const entry of again) await attempt(entry, true);
 
   for (const { entry, raw, isWithdrawn } of failed) {
     // An id that an item of this run has is that item's, whatever else goes by it.
@@ -769,6 +858,14 @@ export async function importEvidence({ evidence, root, privateRepository = false
     }
     // A reason can quote the manifest: a field it does not know, or the name of a file.
     if (!isPrintable(check, entry.reason)) entry.reason = 'What is wrong with it cannot be said without a private term.';
+  }
+
+  // An item that was taken out of the manifest is not released any more either.
+  const listed = new Set(items.map((raw) => raw?.id));
+  for (const id of [...records.keys()].filter((each) => !listed.has(each))) {
+    const { places } = leftOf(id, context);
+    if (places.length === 0) records.delete(id);
+    else report.dropped.push({ id, reason: `The site still has it (${places.join(', ')}): take it off in the admin.` });
   }
 
   // The admin's own form (lib/admin/contract.ts), and only where the data changed: the line ends of a
@@ -830,9 +927,12 @@ export function formatReport(report) {
     ...section('Changed on the site, and left so', changed, reason),
     ...(changed.length === 0
       ? []
-      : [`  To have one as the evidence folder has it, take what is in its place off the site, delete its entry in ${RECORDS_FILE}, and import again.`]),
+      : [
+          `  To have one as the evidence folder has it, take what is in its place off the site, delete its file in the media library and its entry in ${RECORDS_FILE}, and import again.`,
+        ]),
     ...section('Skipped', skipped, reason),
     ...section('Waiting for an upload in the admin', waiting, reason),
+    ...section('Not in the manifest any more', report.dropped, reason),
     ...section('Files that nothing uses any more, to delete in the media library', report.unused, (src) => `  ${src}`),
     ...section('Visible pages with no cover', report.noCover, (slug) => `  ${slug}`),
   ].join('\n');

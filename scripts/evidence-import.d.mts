@@ -34,6 +34,8 @@ export interface ImportReport {
   changed: LeftItem[];
   skipped: LeftItem[];
   waiting: LeftItem[];
+  /** Items that are not in the manifest any more, and still on the site. */
+  dropped: LeftItem[];
   unused: string[];
   noCover: string[];
 }

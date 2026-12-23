@@ -5,8 +5,9 @@
  * It validates every file in content/ against schema version 3, checks that each repository
  * media path exists in public/ with exact case, runs the public patterns of
  * content-rules.public.json and the private CONTENT_BLOCKLIST terms over every string value and
- * every composed string, checks that every proof resolves to a visible page, and runs the
- * patterns and terms over the Markdown in docs/.
+ * every composed string, checks that every proof resolves to a visible page, runs the patterns
+ * and terms over the Markdown in docs/, and runs the terms over the words inside the documents in
+ * public/media/ (PDF, Office, and text files), which no other check reads.
  *
  * CONTENT_BLOCKLIST comes from the environment, or from .env.local on the owner's machine. Its
  * value is never printed: a hit names the file, the field, and the entry number only. When it is
@@ -186,12 +187,27 @@ if (content) {
 const docs = markdownFiles(path.join(ROOT, 'docs'));
 for (const file of docs) findings.push(...lintMarkdown(rel(file), fs.readFileSync(file, 'utf8'), { rules, blocklist }));
 
+// The words inside the documents of public/media/, against the private terms: the rules ran when a
+// document came in, and the terms may not have been there then. Without any, nothing is read.
+const { checkText } = await import('../lib/lint.ts');
+const { hitInWords, isDocument, wordsOfDocument } = await import('./evidence-words.mjs');
+const mediaDir = path.join(ROOT, 'public', 'media');
+const documents =
+  blocklist.length > 0 && fs.existsSync(mediaDir)
+    ? fs.readdirSync(mediaDir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && isDocument(entry.name)).map((entry) => path.join(entry.parentPath, entry.name)).sort()
+    : [];
+for (const file of documents) {
+  const words = await wordsOfDocument(fs.readFileSync(file), path.basename(file));
+  const hit = words && hitInWords(words, { checkText, rules: [], blocklist });
+  if (hit) findings.push({ file: rel(file), path: hit.path, rule: hit.rule, message: hit.message, severity: 'error' });
+  else if (!words) findings.push({ file: rel(file), path: '(file)', rule: 'BLOCKLIST', message: 'Its words cannot be read, so private terms were not checked in it.', severity: 'warning' });
+}
+
 // 5. Interface words (docs/V3_PLAN.md D-56): every string literal and every piece of JSX text in
 // the pages, components and libraries, lib/strings.ts among them, and in the first-party scripts
 // under public/. The admin and the API routes, rebuilt in Phase 6, are scanned too: the admin's
 // JavaScript is a public static file whether or not anyone signs in. Only the linter itself is
 // skipped, since it holds the rules' own patterns.
-const { checkText } = await import('../lib/lint.ts');
 const ts = (await import('typescript')).default;
 const INTERFACE_SKIP = [/^lib\/lint\.ts$/];
 
@@ -267,7 +283,7 @@ for (const f of [...errors, ...warnings]) {
 }
 const fileCount = raw.projects.length + 1 + docs.length;
 console.log(
-  `check:content: ${fileCount} files (content and docs), ${interfaceFiles.length} interface files, ${dashFiles.length} files scanned for dashes, ${rules.length} public rules` +
+  `check:content: ${fileCount} files (content and docs), ${documents.length} documents read for private terms, ${interfaceFiles.length} interface files, ${dashFiles.length} files scanned for dashes, ${rules.length} public rules` +
     `${notes.length ? `, ${notes.join(', ')}` : ''}: ${errors.length} errors, ${warnings.length} warnings`,
 );
 process.exit(errors.length > 0 ? 1 : 0);

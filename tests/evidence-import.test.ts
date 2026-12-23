@@ -220,6 +220,19 @@ describe('what is released', () => {
     expect(ids((await setup.run()).imported)).toEqual(['ev-0001']);
   });
 
+  it('says so for an item that is not in the manifest any more', async () => {
+    const setup = new Setup().add('a.txt', 'Words', { ...document, kind: 'file' }).add('b.png', await drawing());
+    await setup.run();
+    const [first] = setup.items.splice(0, 1);
+    const report = await setup.run();
+    expect(report.dropped).toEqual([{ id: first.id, reason: 'The site still has it (test-page, /media/test-page/a.txt): take it off in the admin.' }]);
+    expect(formatReport(report)).toContain('Not in the manifest any more (1):');
+    setup.edit((data) => delete data.evidence);
+    fs.rmSync(path.join(setup.root, 'public/media/test-page/a.txt'));
+    expect((await setup.run()).dropped).toEqual([]);
+    expect(Object.keys(JSON.parse(fs.readFileSync(path.join(setup.root, RECORDS), 'utf8')))).toEqual(['ev-0002']);
+  });
+
   it('says so for a file that the owner uploaded in the admin', async () => {
     const setup = new Setup().add('clip.mp4', Buffer.from('Not read'), { kind: 'video', release: 'no' });
     const src = 'https://abc.public.blob.vercel-storage.com/media/test-page/clip-0123456789ab.mp4';
@@ -433,7 +446,7 @@ describe('what the owner changed on the site since the last import', () => {
     });
     expect(tree(setup.root)).toEqual(before);
     expect(report.unused).toEqual(['/media/test-page/cover.webp', '/media/site/hero.webp', '/media/test-page/scan.webp']);
-    expect(formatReport(report)).toContain(`delete its entry in ${RECORDS}`);
+    expect(formatReport(report)).toContain(`delete its file in the media library and its entry in ${RECORDS}`);
 
     // New words of the manifest reach the item, and not the description of his own file.
     Object.assign(setup.items[2], { title: 'A better title', alt: 'Another scan' });
@@ -514,6 +527,69 @@ describe('what the owner changed on the site since the last import', () => {
     setup.items[0].alt = 'A new description';
     expect(ids((await setup.run()).updated)).toEqual(['ev-0001']);
     expect([setup.gallery[0].alt, setup.page.evidence[0].title]).toEqual(['A new description', 'A better title']);
+  });
+
+  it('stays when the manifest corrects another of its words, and a word the manifest takes back goes', async () => {
+    const setup = new Setup()
+      .add('board.png', await drawing(), { alt: 'A board', caption: 'By Ada' })
+      .add('data.txt', 'Words', { ...document, kind: 'file', caption: 'By Ada', date: '2025-03-04', download: true });
+    await setup.run();
+    setup.edit((data) => {
+      Object.assign(data.blocks.find(({ type }: Json) => type === 'gallery').items[0], { alt: 'A better description' });
+      Object.assign(data.evidence[0], { title: 'A better title', credit: 'team' });
+    });
+    setup.items.forEach((item) => (item.caption = 'By the team'));
+    const corrected = await setup.run();
+    expect(corrected.updated.map(({ id, changes }) => [id, changes])).toEqual([['ev-0001', ['caption']], ['ev-0002', ['caption']]]);
+    expect(setup.gallery[0]).toMatchObject({ alt: 'A better description', caption: 'By the team' });
+    expect(setup.page.evidence[0]).toMatchObject({ title: 'A better title', credit: 'team', caption: 'By the team' });
+
+    // Taken back in the manifest: a name in a caption must not stay for want of a word to replace it.
+    delete setup.items[0].caption;
+    Object.assign(setup.items[1], { caption: ' ', date: undefined, download: false });
+    const taken = await setup.run();
+    expect(taken.updated.map(({ id, changes }) => [id, changes])).toEqual([['ev-0001', ['caption']], ['ev-0002', ['caption', 'date', 'download']]]);
+    expect(setup.gallery[0]).not.toHaveProperty('caption');
+    expect(Object.keys(setup.page.evidence[0])).toEqual(['id', 'kind', 'media', 'title', 'credit']);
+    // His own words are not the manifest's to take back.
+    setup.edit((data) => (data.evidence[0].caption = 'His caption'));
+    expect((await setup.run()).unchanged).toHaveLength(2);
+    expect(setup.page.evidence[0].caption).toBe('His caption');
+  });
+
+  it('stays when he renamed the page or the honors entry, and the manifest follows', async () => {
+    const honor = { type: 'honor', match: 'A test prize' };
+    const setup = new Setup()
+      .add('team.png', await photo().png().toBuffer(), { alt: 'The team' })
+      .add('bench.png', await drawing(), { alt: 'The bench' })
+      .add('report.txt', 'Words', { ...document, kind: 'file' })
+      .add('prize.png', await drawing(200, 100), { target: honor, use: 'evidence', alt: 'The prize' });
+    await setup.run();
+    // He covers a face, takes one picture off, and finds better words. Then he renames both.
+    const covered = await photo(320, 200, 3).webp().toBuffer();
+    write(setup.root, 'public/media/test-page/team.webp', covered);
+    setup.edit((data) => {
+      const gallery = data.blocks.find(({ type }: Json) => type === 'gallery');
+      gallery.items = [{ ...gallery.items[0], alt: 'Our team' }];
+      Object.assign(data, { slug: 'new-page' });
+    });
+    fs.renameSync(path.join(setup.root, 'content/projects/test-page.json'), path.join(setup.root, 'content/projects/new-page.json'));
+    setup.edit((data) => {
+      data.honors[0].title = 'The prize of a test';
+      data.honors[0].evidence[0].alt = 'His words';
+    }, 'site');
+    const before = tree(setup.root);
+    setup.items.slice(0, 3).forEach((item) => (item.target.slug = 'new-page'));
+    honor.match = 'The prize of a test';
+    const report = await setup.run();
+    expect([ids(report.imported), ids(report.updated), report.skipped]).toEqual([[], [], []]);
+    expect(ids(report.changed)).toEqual(['ev-0001', 'ev-0002']);
+    const after = tree(setup.root);
+    expect({ ...after, [RECORDS]: '' }).toEqual({ ...before, [RECORDS]: '' });
+    expect(setup.media('/media/test-page/team.webp').equals(covered)).toBe(true);
+    // The record follows, so the next run says the same.
+    expect(ids((await setup.run()).changed)).toEqual(['ev-0001', 'ev-0002']);
+    expect(tree(setup.root)).toEqual(after);
   });
 
   it('makes room for a cover once when it is an older one, and never when he chose it in the admin', async () => {
@@ -645,6 +721,18 @@ describe('an item that fails', () => {
     expect(ids(report.imported)).toEqual(['ev-0003']);
   });
 
+  it('is not skipped for what a report may say and the site may not', async () => {
+    const said = (words: string) => pdf({ ...pdfReport(), 4: { dict: '', data: Buffer.from(`BT /F1 24 Tf 72 700 Td (${words}) Tj ET`) } });
+    const level = Buffer.alloc(300, 0x7b);
+    const setup = new Setup()
+      .add('stiffness.pdf', said('The elastic modulus was 3.7 GPa, and we measured the thrust'), document)
+      .add('listing.pdf', said('void loop\\(\\) { if \\(on\\) { stop\\(\\); }}'), document)
+      .add('bitmap.docx', await zipOf({ ...(await wordParts()), 'word/media/image2.bmp': Buffer.concat([Buffer.from('BM'), level]) }), document);
+    const report = await setup.run();
+    expect(reasons(report)).toEqual({});
+    expect(report.imported).toHaveLength(3);
+  });
+
   it('never prints a private term that its id or its entry in the manifest holds', async () => {
     const setup = new Setup()
       .add('a.png', await drawing(), { id: 'zebulon-quux' })
@@ -690,7 +778,23 @@ describe('an item that fails', () => {
     await setup.run();
     setup.items.forEach((item) => (item.target = { type: 'lab', slug: 'test-lab' }));
     const moved = await setup.run();
-    expect(Object.values(reasons(moved))).toEqual(Array(2).fill(expect.stringContaining('It is on another page already. Remove it there first.')));
+    expect(Object.values(reasons(moved))).toEqual(Array(2).fill(expect.stringContaining('It is in another place on the site already. Remove it there first.')));
+    // Another item that takes its place in the same run sets it free.
+    const cover = new Setup().add('old.png', await drawing(), { use: 'cover' }).add('new.png', await drawing(200, 100), { release: 'no', use: 'cover' });
+    await cover.run();
+    Object.assign(cover.items[0], { target: { type: 'lab', slug: 'test-lab' } });
+    cover.items[1].release = 'yes';
+    expect(ids((await cover.run()).imported)).toEqual(['ev-0002', 'ev-0001']);
+    expect([cover.page.cover.src, cover.read('projects/test-lab').cover.src]).toEqual(['/media/test-page/new.webp', '/media/test-lab/old.webp']);
+
+    // The same between two places of one file, such as two honors entries.
+    const prizes = new Setup().add('prize.png', await drawing(), { target: { type: 'honor', match: 'A test prize' }, use: 'evidence' });
+    await prizes.run();
+    prizes.items[0].target.match = 'Another prize';
+    expect(reasons(await prizes.run())['ev-0001']).toContain('It is in another place on the site already.');
+    prizes.edit((data) => delete data.honors[0].evidence, 'site');
+    expect(ids((await prizes.run()).imported)).toEqual(['ev-0001']);
+
     // Once the first page has let go of them, they go where the manifest says.
     setup.edit((data) => {
       data.blocks = data.blocks.filter(({ type }: Json) => type !== 'gallery');
@@ -800,7 +904,7 @@ describe('an item that fails', () => {
       'ev-0006': 'An earlier item has this id.',
     });
     setup.items = [{ ...setup.items[5], target: { type: 'project', slug: 'other-page' } }];
-    expect(reasons(await setup.run())['ev-0006']).toContain('another page');
+    expect(reasons(await setup.run())['ev-0006']).toContain('another place');
   });
 
   it('keeps what it knows of an item when another entry of the manifest has its id', async () => {
@@ -913,6 +1017,57 @@ describe('a file that is too large', () => {
     const before = tree(setup.root);
     expect((await setup.run()).unchanged).toHaveLength(3);
     expect(tree(setup.root)).toEqual(before);
+  });
+
+  it('says when the file was replaced after the owner uploaded it, and rests once he has uploaded it again', async () => {
+    const drawn = (words: string) => `<svg xmlns="http://www.w3.org/2000/svg"><title>${words}</title></svg>`;
+    const large = (words: string) => words.repeat(600_000);
+    const setup = new Setup().add('large.txt', large('First. '), { ...document, kind: 'file' }).add('plan.svg', drawn('First'), { alt: 'A plan' });
+    const upload = (hash: string) => `https://abc.public.blob.vercel-storage.com/media/test-page/large-${hash}.txt`;
+    expect(ids((await setup.run()).waiting)).toEqual(['ev-0001', 'ev-0002']);
+    write(setup.root, 'public/media/test-page/plan.svg', drawn('First, cleaned'));
+    setup.edit((data) => {
+      data.evidence = [{ id: 'ev-0001', kind: 'file', media: { src: upload('0123456789ab'), store: 'blob' }, title: 'A test report', credit: 'own' }];
+      data.blocks.push({ id: 'tp-b', type: 'gallery', items: [{ kind: 'image', src: '/media/test-page/plan.svg', alt: 'A plan' }] });
+    });
+    expect((await setup.run()).unchanged).toHaveLength(2);
+    // The evidence folder gets a second edition of both, and the manifest stays the same.
+    write(setup.evidence, 'files/large.txt', large('Second. '));
+    write(setup.evidence, 'files/plan.svg', drawn('Second'));
+    const again = 'Its file in the evidence folder was replaced after it was uploaded. Upload it again.';
+    for (let run = 0; run < 2; run += 1) {
+      const report = await setup.run();
+      expect(report.waiting.map(({ reason }) => reason)).toEqual([expect.stringContaining(again), expect.stringContaining(again)]);
+    }
+    setup.edit((data) => (data.evidence[0].media.src = upload('ba9876543210')));
+    write(setup.root, 'public/media/test-page/plan.svg', drawn('Second, cleaned'));
+    expect((await setup.run()).unchanged).toHaveLength(2);
+  });
+
+  it('knows what the owner uploaded and placed in the admin, whatever id it has there', async () => {
+    const sources = await zipOf({ 'a.txt': 'Words' });
+    const setup = new Setup()
+      .add('sources.zip', sources, { ...document, kind: 'file' })
+      .add('bracket.stl', 'solid a\nendsolid a\n', { ...document, kind: 'model' })
+      .add('photo.heic', 'Not read', {});
+    expect((await setup.run()).waiting.map(({ reason }) => reason)).toEqual([
+      expect.stringContaining('An archive'),
+      expect.stringContaining('turned into GLB'),
+      'A .heic file is converted by the uploader in the admin.',
+    ]);
+    write(setup.root, 'public/media/test-page/sources.zip', sources);
+    write(setup.root, 'public/media/test-page/bracket.glb', glb({ asset: { version: '2.0' } }));
+    const his = { title: 'His words', credit: 'own' };
+    setup.edit((data) => {
+      data.evidence = [
+        { id: 'evidence-1', kind: 'file', media: { src: '/media/test-page/sources.zip' }, ...his },
+        { id: 'evidence-2', kind: 'model', media: { kind: 'model', src: '/media/test-page/bracket.glb', alt: '' }, ...his },
+      ];
+    });
+    const placed = await setup.run();
+    expect(placed.updated.map(({ id, changes }) => [id, changes])).toEqual([['ev-0001', ['id', 'title']], ['ev-0002', ['id', 'title']]]);
+    expect(ids(placed.waiting)).toEqual(['ev-0003']);
+    expect((await setup.run()).unchanged).toHaveLength(2);
   });
 
   it('leaves the types only a browser converts for the admin too', async () => {

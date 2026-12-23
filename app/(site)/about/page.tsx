@@ -23,7 +23,7 @@ const HEADSHOT_SIZES = '(min-width: 1024px) 384px, 240px';
 
 /**
  * The control that opens an honors entry's evidence. It says "certificate" only when the content's
- * own words do for every item: an entry may hold a logo or a photo instead.
+ * own words call an item one: an entry may hold a logo or a photo instead.
  */
 function Certificate({ honor }: { honor: Honor }) {
   const items = (honor.evidence ?? []).map(resolveMedia).flatMap((media) => (media ? [withoutDownload(media)] : []));
