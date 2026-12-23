@@ -168,8 +168,9 @@ function places(items: Locator): Promise<string[]> {
 }
 
 /**
- * Waits until `items` hold their places over a 150 ms span measured in the page (a spring has
- * settled), then gives the places.
+ * Waits until `items` hold their places over 150 ms and ten drawn frames (a spring has settled),
+ * then gives the places. Time alone is not enough: while a large picture decodes, a page can draw
+ * nothing for longer than that, and a strip in the middle of its move would pass for one at rest.
  */
 async function settled(items: Locator): Promise<string[]> {
   await expect
@@ -178,8 +179,12 @@ async function settled(items: Locator): Promise<string[]> {
         items.evaluateAll(async (elements) => {
           const read = () => elements.map((element) => element.getBoundingClientRect().left.toFixed(1)).join(',');
           const before = read();
-          await new Promise((resolve) => setTimeout(resolve, 150));
-          return read() === before;
+          const from = performance.now();
+          for (let drawn = 0; drawn < 10 || performance.now() - from < 150; drawn += 1) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            if (read() !== before) return false;
+          }
+          return true;
         }),
       { message: 'the strip comes to rest', timeout: 10_000 },
     )

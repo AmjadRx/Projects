@@ -25,7 +25,8 @@
  * then leave no other waiting.
  *
  * Which addresses: every source that the markup of any route (ROUTES, in both themes) sends
- * through the optimizer, at every width the optimizer allows (the served build's
+ * through the optimizer, and the pictures of the honors entries, which stand in no markup because
+ * only their lightbox asks for them; at every width the optimizer allows (the served build's
  * images-manifest.json: a lightbox asks for whichever width fits the room it has), at each quality
  * the markup names, with the Accept header Chrome sends for a picture (it chooses the format). At
  * most eight at a time: 224 addresses took 3 to 7 s here on an empty cache (tests/e2e/serve.mjs
@@ -49,7 +50,8 @@ import path from 'node:path';
 import type { FullConfig } from '@playwright/test';
 import { imageConfigDefault } from 'next/dist/shared/lib/image-config';
 import { DEFAULT_FORMATS, formatFor, OPTIMIZER, PICTURE_ACCEPT, publishWarmed } from './support/images';
-import { ROUTES, THEME_COOKIE, THEMES } from './support/site';
+import { canOptimize } from '../../lib/media';
+import { ROUTES, site, THEME_COOKIE, THEMES } from './support/site';
 
 /** An address still unanswered after this long hangs already. */
 const HANG_MS = 120_000;
@@ -87,7 +89,7 @@ function imageSettings(): { widths: number[]; formats: string[] } {
   };
 }
 
-/** Every source and quality the routes' markup, in each theme, sends through the optimizer. */
+/** Every source and quality the routes' markup, in each theme, sends through the optimizer, and the honors entries' pictures. */
 async function optimizedInMarkup(baseURL: string): Promise<{ sources: string[]; qualities: number[] }> {
   const sources = new Set<string>();
   const qualities = new Set<number>();
@@ -105,6 +107,9 @@ async function optimizedInMarkup(baseURL: string): Promise<{ sources: string[]; 
         if (Number.isInteger(quality)) qualities.add(quality);
       }
     }
+  }
+  for (const { evidence = [] } of site.honors) {
+    for (const { kind, src } of evidence) if (kind === 'image' && src.trim() !== '' && canOptimize(src.trim())) sources.add(src.trim());
   }
   return { sources: [...sources].sort(), qualities: [...qualities].sort((a, b) => a - b) };
 }
