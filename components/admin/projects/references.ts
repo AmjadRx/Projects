@@ -24,7 +24,7 @@
 import { DEFAULT_SITE_URL, siteHostsOf, sitePathOf, stringValues } from '@/lib/lint';
 import { SITE_FILE } from '@/lib/admin/contract';
 import type { Project, Site } from '@/lib/types';
-import { pathOfEntry, renumber, type Doc } from '../state/store';
+import { pathOfEntry, type Doc } from '../state/store';
 import { parsePath, setIn, updateIn, type PathSegment } from '../ui/paths';
 import { removeItem } from '../ui/list';
 import { isLastVisible, LAST_VISIBLE } from './logic';
@@ -291,10 +291,10 @@ export function renameProject(doc: Doc, key: string, slug: string, patches: read
   };
 }
 
-/** The delete as one edit: the project leaves the list (which is renumbered), with the reference updates. */
+/** The delete as one edit, for `store.edit`: the project leaves the list, with the reference updates. */
 export function deleteProject(doc: Doc, key: string, patches: readonly Patch[]): Doc {
   const next = applyPatches(doc, patches);
-  return { ...next, projects: renumber(next.projects.filter((entry) => entry.key !== key)) };
+  return { ...next, projects: next.projects.filter((entry) => entry.key !== key) };
 }
 
 /** What removing a project needs: the references to list and their updates, or why it is refused. */

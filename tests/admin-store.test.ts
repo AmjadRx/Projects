@@ -179,6 +179,38 @@ describe('the admin store', () => {
     expect(key).not.toBe(last);
   });
 
+  it('come out of the stored files, so what is taken back leaves none of them changed', () => {
+    const store = createAdminStore();
+    store.load(seedContent());
+    const list = () => store.getState().doc!.projects;
+    const files = () => store.changes().writes.map(({ path }) => path);
+    const labs = list().filter(({ data }) => data.order > 100).map(pathOfEntry);
+    expect(labs.length).toBeGreaterThan(0);
+
+    // A copy pushes the pages after it on, and takes that with it when it goes, alone or with what refers to it.
+    const { data } = list()[0];
+    const copy = store.addProject({ ...data, slug: 'a-copy' }, 1);
+    expect(files().length).toBeGreaterThan(2);
+    store.removeProject(copy);
+    expect(files()).toEqual([]);
+    const again = store.addProject({ ...data, slug: 'a-copy' }, 1);
+    store.edit((doc) => ({ ...doc, projects: doc.projects.filter(({ key }) => key !== again) }));
+    expect(files()).toEqual([]);
+
+    // A page that goes there and back.
+    store.moveProject(0, 4);
+    store.moveProject(4, 1);
+    store.moveProject(1, 0);
+    expect(files()).toEqual([]);
+
+    // A new page starts after the last lab. Moved among the projects, it leaves the labs alone.
+    store.addProject({ ...data, slug: 'new-page', order: list().length + 1 });
+    store.moveProject(list().length - 1, 2);
+    expect(files()).toContain('content/projects/new-page.json');
+    expect(files().filter((path) => labs.includes(path))).toEqual([]);
+    expect(list().map((entry) => entry.data.order)).toEqual(list().map((entry) => entry.data.order).toSorted((a, b) => a - b));
+  });
+
   it('number a page that is reverted by its place, and a page that comes back by its own number', () => {
     const store = createAdminStore();
     const content = seedContent();

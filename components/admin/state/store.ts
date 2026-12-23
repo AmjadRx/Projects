@@ -191,18 +191,28 @@ export function isFileDirty(doc: Doc, info: LoadInfo, path: string): boolean {
   return info.stored[pathOfEntry(entry)] !== textOf(entry.data) || (entry.loadedFile !== null && entry.loadedFile !== pathOfEntry(entry));
 }
 
+/** The number a page has in its stored file, or null for a page without one. */
+function storedOrder({ loadedFile }: ProjectEntry, info: LoadInfo | null): number | null {
+  const text = loadedFile === null ? undefined : info?.stored[loadedFile];
+  return text === undefined ? null : (JSON.parse(text) as Project).order;
+}
+
 /**
- * Gives projects an `order` that rises with their display position, touching only those that change.
- * It uses the numbers that are there (those of `like`, the list before an edit that may have changed
- * one): the lab pages count from 101, and a move among the first projects is no reason to rewrite
- * them. An `added` entry takes the number after the one before it.
+ * Gives projects an `order` that rises with their display position, out of the numbers their stored
+ * files have: the lab pages count from 101, and a move among the first projects is no reason to
+ * rewrite them. A page without a file keeps its number where that fits, and otherwise takes the one
+ * after the page before it. The stored files decide and not the edits since, so a page that goes back
+ * to its place, or a copy that is deleted again, leaves every file as it is stored.
  */
-export function renumber(projects: ProjectEntry[], { added, like = projects }: { added?: string; like?: ProjectEntry[] } = {}): ProjectEntry[] {
-  const numbers = like.filter((entry) => entry.key !== added).map((entry) => entry.data.order).sort((a, b) => a - b);
+function renumber(projects: ProjectEntry[], info: LoadInfo | null): ProjectEntry[] {
+  const stored = projects.map((entry) => storedOrder(entry, info));
+  const numbers = stored.filter((order) => order !== null).sort((a, b) => a - b);
   let last = 0;
-  return projects.map((entry) => {
-    last = Math.max(last + 1, entry.key === added ? 0 : (numbers.shift() ?? 0));
-    return entry.data.order === last ? entry : { ...entry, data: { ...entry.data, order: last } };
+  return projects.map((entry, i) => {
+    const { order } = entry.data;
+    if (stored[i] !== null) last = Math.max(last + 1, numbers.shift() ?? 0);
+    else last = order > last && order < (numbers[0] ?? Infinity) ? order : last + 1;
+    return order === last ? entry : { ...entry, data: { ...entry.data, order: last } };
   });
 }
 
@@ -234,7 +244,7 @@ export interface AdminStore {
   load(content: ContentResponse): void;
   fail(message: string): void;
 
-  /** Any change to the working copy. Returns nothing; the history records the state before it. */
+  /** Any change to the working copy. The history records the state before it. A page may leave the list, which is then numbered (`renumber`). */
   edit(recipe: (doc: Doc) => Doc, options?: EditOptions): void;
   editSite(recipe: (site: Site) => Site, options?: EditOptions): void;
   editProject(key: string, recipe: (project: Project) => Project, options?: EditOptions): void;
@@ -357,7 +367,9 @@ export function createAdminStore(now: () => number = () => Date.now()): AdminSto
 
     edit(recipe, options) {
       if (!state.doc) return;
-      commitDoc(recipe(state.doc), options);
+      const doc = recipe(state.doc);
+      const isShorter = doc.projects.length < state.doc.projects.length;
+      commitDoc(isShorter ? { ...doc, projects: renumber(doc.projects, state.info) } : doc, options);
     },
 
     editSite(recipe, options) {
@@ -386,7 +398,7 @@ export function createAdminStore(now: () => number = () => Date.now()): AdminSto
       const projects = [...state.doc.projects];
       const at = index === undefined ? projects.length : Math.max(0, Math.min(index, projects.length));
       projects.splice(at, 0, { key, loadedFile: null, data: project });
-      commitDoc({ ...state.doc, projects: renumber(projects, { added: key }) });
+      commitDoc({ ...state.doc, projects: renumber(projects, state.info) });
       return key;
     },
 
@@ -394,7 +406,7 @@ export function createAdminStore(now: () => number = () => Date.now()): AdminSto
       if (!state.doc) return;
       const projects = state.doc.projects.filter((entry) => entry.key !== key);
       if (projects.length === state.doc.projects.length) return;
-      commitDoc({ ...state.doc, projects: renumber(projects) });
+      commitDoc({ ...state.doc, projects: renumber(projects, state.info) });
     },
 
     moveProject(from, to) {
@@ -403,7 +415,7 @@ export function createAdminStore(now: () => number = () => Date.now()): AdminSto
       if (from < 0 || from >= list.length || to < 0 || to >= list.length || from === to) return;
       const [moved] = list.splice(from, 1);
       list.splice(to, 0, moved);
-      commitDoc({ ...state.doc, projects: renumber(list) });
+      commitDoc({ ...state.doc, projects: renumber(list, state.info) });
     },
 
     revertFile(path, published) {
@@ -416,7 +428,7 @@ export function createAdminStore(now: () => number = () => Date.now()): AdminSto
       const slug = slugOfProjectFile(path);
       if (!slug) return;
       const index = state.doc.projects.findIndex((e) => pathOfEntry(e) === path || e.loadedFile === path);
-      let projects = [...state.doc.projects];
+      const projects = [...state.doc.projects];
       if (published === null) {
         if (index === -1) return;
         projects.splice(index, 1);
@@ -427,8 +439,7 @@ export function createAdminStore(now: () => number = () => Date.now()): AdminSto
         projects[index] = { ...projects[index], data: published as Project };
       }
       // A page that is reverted where it stands keeps the number of its place.
-      projects = renumber(projects, { like: index === -1 || published === null ? projects : state.doc.projects });
-      commitDoc({ ...state.doc, projects });
+      commitDoc({ ...state.doc, projects: renumber(projects, state.info) });
     },
 
     undo() {
