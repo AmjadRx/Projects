@@ -25,7 +25,7 @@ interface Job {
   'runs-on': string;
   needs?: string | string[];
   'timeout-minutes'?: number;
-  strategy?: { 'fail-fast'?: boolean; matrix: Record<string, string[]> };
+  strategy?: { 'fail-fast'?: boolean; matrix: Record<string, (string | number)[]> };
   env?: Record<string, string>;
   permissions?: unknown;
   steps: Step[];
@@ -219,12 +219,19 @@ describe('what each job runs', () => {
     expect(runs('e2e')).toContain('tar -xf "$RUNNER_TEMP/next-build/next-build.tar"');
     expect(runs('e2e')).toContain('node scripts/copy-vendor.mjs');
     const tests = step('e2e', 'End-to-end tests');
-    expect(tests?.run).toBe('npm run test:e2e');
+    // Every part of the suite runs, each on a runner of its own.
+    const parts = jobs.e2e.strategy?.matrix.part ?? [];
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts).toEqual(parts.map((_, i) => i + 1));
+    expect(jobs.e2e.strategy?.['fail-fast']).toBe(false);
+    expect(tests?.run).toBe(`npm run test:e2e -- --shard=\${{ matrix.part }}/${parts.length}`);
+    expect(jobs.e2e.name).toBe(`End-to-end tests (part \${{ matrix.part }} of ${parts.length})`);
     // tests/e2e/serve.mjs serves the build in .next with next start instead of building again,
     // which would need both secrets.
     expect(tests?.env).toEqual({ E2E_REUSE_BUILD: '1', E2E_DIST_DIR: '.next' });
     const upload = jobs.e2e.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'));
     expect(upload?.if).toBe('${{ failure() }}');
+    expect(upload?.with?.name).toBe('e2e-results-${{ matrix.part }}');
   });
 
   it('build-tests: the kinds of evidence the site does not hold are tested on a build of their own', () => {

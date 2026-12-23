@@ -225,10 +225,16 @@ jobs:
   # next start, instead of building again: a build here would need both secrets and the history.
   # ------------------------------------------------------------------------------------------------
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (part ${{ matrix.part }} of 4)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # Four runners share the suite, which grows with every page of the site. One part's failure does
+    # not hide what the others find.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -259,12 +265,12 @@ jobs:
         env:
           E2E_REUSE_BUILD: '1'
           E2E_DIST_DIR: .next
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # Traces and reports only when a test fails (D-80); the suite keeps no admin session in them.
         if: ${{ failure() }}
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.part }}
           path: |
             test-results/
             playwright-report/
