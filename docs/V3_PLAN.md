@@ -53,6 +53,27 @@ Phase 0 of the v3 build (`ARCHITECTURE.md` section 14). Written on 2026-11-16 on
 | `seed/projects/pipelined-cpu-verilog.json` | none | 22:03:40 | `a0655b3168e2` |
 | `seed/projects/smart-plant-care.json` | none | 22:03:41 | `a793910a2d0b` |
 
+**Handoff, revision 4**, added on 2026-12-22 and pinned the same way. Revision 4 adds to the files above, and where they differ it wins (`ARCHITECTURE_R4.md`).
+
+| file | sha256, first 12 |
+|---|---|
+| `ARCHITECTURE_R4.md` | `362634321455` |
+| `evidence/manifest.json` (batches 1 to 3, 56 items) | `6ad7d9a35045` |
+| `updates/2026-12-22/UPDATE_R4.md` | `909ab45b6898` |
+| `updates/2026-12-22/content-patch.json` | `75d1f6f2cdf7` |
+| `updates/2026-12-22/sierrathon-electronic-dice.json` | `bbce19aa22e7` |
+| `updates/2026-12-23-labs/UPDATE_LABS.md` | `1ac21f7aa502` |
+| `updates/2026-12-23-labs/pages/lab-ceng-43l.json` | `968f35c28381` |
+| `updates/2026-12-23-labs/pages/lab-chem-11l.json` | `f29e8b09d461` |
+| `updates/2026-12-23-labs/pages/lab-ecen-104l.json` | `d6d74e4dcd9e` |
+| `updates/2026-12-23-labs/pages/lab-ecen-120l.json` | `979e22991563` |
+| `updates/2026-12-23-labs/pages/lab-ecen-21l.json` | `9ccdf126926b` |
+| `updates/2026-12-23-labs/pages/lab-ecen-50l.json` | `1a5ea93c0e1b` |
+| `updates/2026-12-23-labs/pages/lab-mech-123l.json` | `49d2143ad9bf` |
+| `updates/2026-12-23-labs/pages/lab-mech-142l.json` | `84f2714acac8` |
+| `updates/2026-12-23-labs/pages/lab-mech-160l.json` | `e66f7e84a04f` |
+| `updates/2026-12-23-labs/pages/lab-mech-45l.json` | `5fdda2100cff` |
+
 **Repository at `0b35c7a`.** Every file under `app/` (the pages, layout, template, not-found page, robots, sitemap, and the five API routes), every file under `components/` and `lib/`, `app/globals.css`, the configuration files (`package.json`, `next.config.mjs`, `tailwind.config.ts`, `postcss.config.mjs`, `tsconfig.json`, `vercel.json`, `netlify.toml`, `.gitignore`, `.eslintrc.json`, `.prettierrc`), `README.md`, `LICENSE`, the resolved versions in `package-lock.json`, the git history, and the remote branches.
 
 **`content/`.** Read by a script for its media paths, the one purpose `ARCHITECTURE.md` section 0 rule 2 allows. The same script also listed the folder's key names and block types, which only confirm the schema gaps in D-01; no wording was read, and nothing from the folder is used as content.

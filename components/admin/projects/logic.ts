@@ -267,6 +267,8 @@ export function setBlockIn(project: Project, blockPath: string, block: Block): P
 export const PROJECT_KEY_ORDER: readonly string[] = [
   'slug',
   'visible',
+  'kind',
+  'course',
   'title',
   'subtitle',
   'role',
@@ -285,6 +287,7 @@ export const PROJECT_KEY_ORDER: readonly string[] = [
   'highlights',
   'progress',
   'blocks',
+  'evidence',
 ];
 
 /**
