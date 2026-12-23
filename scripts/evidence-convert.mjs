@@ -58,9 +58,15 @@ async function rewrap(bytes, webm) {
     if (!VIDEO_CODECS.has(await track?.getCodec())) throw new Error('codec');
     const target = new BufferTarget();
     const format = webm ? new WebMOutputFormat() : new Mp4OutputFormat({ fastStart: 'in-memory' });
+    const output = new Output({ format, target });
+    // A track can have a name, which would go along with its packets.
+    for (const add of ['addVideoTrack', 'addAudioTrack']) {
+      const original = output[add].bind(output);
+      output[add] = (source, metadata) => original(source, { ...metadata, name: undefined });
+    }
     const conversion = await Conversion.init({
       input,
-      output: new Output({ format, target }),
+      output,
       tracks: 'primary',
       // Every packet is copied. A track that would have to be encoded again is dropped, and noticed below.
       copy: { mode: 'forced', shiftTolerance: Infinity },
@@ -89,30 +95,52 @@ async function isTagged(picture) {
   }
 }
 
-/** The scene of a GLB as JSON. Refuses a file that is cut or padded, or that says more than its shape: the uploader drops the rest. */
-async function sceneOf(bytes) {
-  const end = bytes.length < 20 ? 0 : 20 + bytes.readUInt32LE(12);
-  const json = bytes.toString('utf8', 20, end);
-  let scene;
-  try {
-    scene = JSON.parse(json);
-  } catch {
-    scene = null;
+/** The two parts of a GLB, its scene as data and the block of numbers and pictures after it, or null for a file with any other. */
+function partsOf(bytes) {
+  const parts = [];
+  for (let at = 12; at < bytes.length; at = parts.at(-1).end) {
+    const end = at + 8 > bytes.length ? Infinity : at + 8 + bytes.readUInt32LE(at);
+    if (end > bytes.length) throw new Error('cut');
+    parts.push({ type: bytes.toString('latin1', at + 4, at + 8), data: bytes.subarray(at + 8, end), end });
   }
-  if (scene === null || bytes.readUInt32LE(8) !== bytes.length) throw new FileProblem('The model is damaged.');
-  let says = METADATA_MARK.test(bytes.toString('latin1'));
+  const [scene, block] = parts;
+  if (bytes.readUInt32LE(8) !== bytes.length || scene?.type !== 'JSON') throw new Error('damaged');
+  if (parts.length > 2 || (block && block.type !== 'BIN\0')) return null;
+  return { scene: JSON.parse(scene.data.toString('utf8')), block: block?.data ?? Buffer.alloc(0) };
+}
+
+/**
+ * The words of a GLB. Refuses a file that is damaged, or that says more than its shape: a note, a
+ * path, a tagged picture, or data that nothing in the scene uses. The uploader drops all of that.
+ */
+async function wordsOfModel(bytes) {
+  let parts;
+  try {
+    parts = partsOf(bytes);
+  } catch {
+    throw new FileProblem('The model is damaged.');
+  }
+  let says = parts === null || METADATA_MARK.test(bytes.toString('latin1'));
+  const { scene, block } = parts ?? { scene: {}, block: Buffer.alloc(0) };
+  const words = [];
+  const used = new Set();
+  const free = Buffer.from(block);
   JSON.stringify(scene, (key, value) => {
-    if (key === 'extras' || key === 'copyright') says = true;
-    if (typeof value === 'string' && (LOCAL_PATH.test(value) || HOME_FOLDER.test(value))) says = true;
+    // A buffer or a picture at another address cannot be looked at here.
+    if (key === 'extras' || key === 'copyright' || key === 'uri') says = true;
+    if (key === 'bufferView') used.add(value);
+    if (typeof value === 'string') words.push(value, value.replace(/[-_.]+/g, ' '));
+    if (value?.buffer === 0) free.fill(0, value.byteOffset ?? 0, (value.byteOffset ?? 0) + value.byteLength);
     return value;
   });
+  says ||= words.some((text) => LOCAL_PATH.test(text) || HOME_FOLDER.test(text));
+  says ||= (scene.bufferViews ?? []).some((_, i) => !used.has(i)) || free.some((byte) => byte !== 0);
   for (const { bufferView } of scene.images ?? []) {
-    // The data of a model is one block after the scene. A picture kept any other way cannot be looked at.
     const { byteOffset = 0, byteLength = 0 } = scene.bufferViews?.[bufferView] ?? {};
-    says ||= await isTagged(bytes.subarray(end + 8 + byteOffset, end + 8 + byteOffset + byteLength));
+    says ||= await isTagged(block.subarray(byteOffset, byteOffset + byteLength));
   }
-  if (says) throw new AdminOnly('The model carries notes or picture metadata, which the uploader in the admin removes.');
-  return json;
+  if (says) throw new AdminOnly('The model carries notes, picture metadata, or data that nothing uses, which the uploader in the admin removes.');
+  return words;
 }
 
 function plainText(bytes) {
@@ -151,7 +179,7 @@ export async function convert(bytes, { ext, group }) {
     case 'video':
       return { ...kept, bytes: await rewrap(bytes, ext === 'webm'), ext: ext === 'webm' ? 'webm' : 'mp4' };
     default:
-      return { ...kept, words: [{ where: 'its scene', pieces: [await sceneOf(bytes)] }] };
+      return { ...kept, words: [{ where: 'its scene', pieces: (await wordsOfModel(bytes)).map((text) => `${text}\n`) }] };
   }
 }
 

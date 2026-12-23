@@ -1353,6 +1353,13 @@ describe('a video and a model', () => {
     expect(setup.read('site').settings).toMatchObject({ heroMode: 'drawing', heroMedia: { kind: 'video', src: '/media/site/clip.mp4' } });
   });
 
+  it('reads the names in a GLB model as they are meant, however they are written', async () => {
+    const written = JSON.stringify({ asset: { version: '2.0' }, nodes: [{ name: 'Zebulon_Quux' }] }).replace('Z', '\\u005a');
+    const setup = new Setup().add('part.glb', glb(written), { kind: 'model', use: 'evidence', title: 'A part', credit: 'own' });
+    const why = 'Its file, its scene: Matches private term 1 in CONTENT_BLOCKLIST.';
+    expect(reasons(await setup.run({ env: { CONTENT_BLOCKLIST: 'Zebulon Quux' } }))).toEqual({ 'ev-0001': why });
+  });
+
   it('takes a GLB model as it is, unless it says more than its shape', async () => {
     const asset = { version: '2.0' };
     const source = glb({ asset }, await drawing(16, 16));
@@ -1366,6 +1373,11 @@ describe('a video and a model', () => {
       glb({ asset }, await sharp(await drawing(16, 16)).withExif(EXIF).png().toBuffer()),
       glb({ asset }, await photo(16, 16).withExif(EXIF).jpeg().toBuffer()),
       glb({ asset }, await photo(16, 16).withExif(EXIF).webp().toBuffer()),
+      // Data after the scene that no part of it names, or that only a list names, and a third part.
+      glb({ asset, buffers: [{ byteLength: 4 }] }, undefined, Buffer.from('Ada!')),
+      glb({ asset, buffers: [{ byteLength: 4 }], bufferViews: [{ buffer: 0, byteLength: 4 }] }, undefined, Buffer.from('Ada!')),
+      glb({ asset }, undefined, undefined, Buffer.from(AUTHOR)),
+      glb({ asset, images: [{ uri: 'bench.png' }] }),
     ];
     for (const bytes of tagged) {
       write(setup.evidence, 'files/part.glb', bytes);

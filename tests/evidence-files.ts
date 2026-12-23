@@ -359,7 +359,7 @@ export async function unzip(bytes: Buffer): Promise<Record<string, Buffer>> {
 // ---------------------------------------------------------------------------------------------
 
 /** A GLB model: its scene, and the picture on its surface when it has one. */
-export function glb(scene: Json, picture?: Buffer): Buffer {
+export function glb(scene: Json | string, picture?: Buffer, data = picture, more?: Buffer): Buffer {
   const chunk = (type: string, data: Buffer, fill: number) => {
     const size = Math.ceil(data.length / 4) * 4;
     const head = Buffer.alloc(8);
@@ -369,7 +369,8 @@ export function glb(scene: Json, picture?: Buffer): Buffer {
   };
   const byteLength = picture?.length;
   const surface = picture && { buffers: [{ byteLength }], bufferViews: [{ buffer: 0, byteLength }], images: [{ bufferView: 0, mimeType: 'image/png' }] };
-  const body = [chunk('JSON', Buffer.from(JSON.stringify({ ...scene, ...surface })), 0x20), ...(picture ? [chunk('BIN\0', picture, 0)] : [])];
+  const words = typeof scene === 'string' ? scene : JSON.stringify({ ...scene, ...surface });
+  const body = [chunk('JSON', Buffer.from(words), 0x20), ...(data ? [chunk('BIN\0', data, 0)] : []), ...(more ? [chunk('NOTE', more, 0)] : [])];
   const head = Buffer.from('glTF\x02\0\0\0\0\0\0\0', 'latin1');
   head.writeUInt32LE(body.reduce((sum, { length }) => sum + length, head.length), 8);
   return Buffer.concat([head, ...body]);
@@ -381,7 +382,7 @@ export async function phoneVideo(): Promise<Buffer> {
   const target = new BufferTarget();
   const output = new Output({ format: new Mp4OutputFormat(), target });
   const source = new EncodedVideoPacketSource('vp9');
-  output.addVideoTrack(source, { frameRate: 30 });
+  output.addVideoTrack(source, { frameRate: 30, name: `The camera of ${AUTHOR}` });
   output.setMetadataTags({ artist: AUTHOR, comment: CAMERA, raw: { '\u00a9xyz': '+37.3496-121.9390/' } });
   await output.start();
   for (let i = 0; i < 3; i += 1) {
