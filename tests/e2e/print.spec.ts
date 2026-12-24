@@ -16,14 +16,14 @@ import { contrast, over, parseColor, requiredRatio, type Rgb } from './support/c
 import { expect, test } from './support/fixtures';
 import { open, visitWholePage } from './support/page';
 import { letters, readPdf } from './support/pdf';
-import { DESKTOP, device, projects, routeTitle, ROUTES } from './support/site';
+import { DESKTOP, device, pages, routeTitle, ROUTES } from './support/site';
 
 /** US Letter landscape, in points. */
 const LETTER_LANDSCAPE: [number, number] = [792, 612];
 /** US Letter, portrait, which the other pages print on. */
 const LETTER: [number, number] = [612, 792];
 
-const isProject = (path: string) => path.startsWith('/projects/') && projects.some((p) => `/projects/${p.slug}` === path);
+const isProject = (path: string) => path.startsWith('/projects/') && pages.some((p) => `/projects/${p.slug}` === path);
 
 /** What the page shows in print: run under print media. */
 interface PrintView {

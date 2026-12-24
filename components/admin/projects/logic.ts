@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the projects editor (ARCHITECTURE.md 7; docs/V3_PLAN.md D-21): new and
- * duplicated projects, block ids, new blocks, block copies, and the words a block's header shows.
- * No React and no browser APIs, so the tests run them directly.
+ * duplicated projects, a page's kind, block ids, new blocks, block copies, and the words a block's
+ * header shows. No React and no browser APIs, so the tests run them directly.
  *
  * Rules kept here:
  * - New and duplicated projects start hidden and unfeatured, with a unique numbered slug (D-21).
@@ -10,7 +10,7 @@
  * - Every edit returns new objects only along its path, so untouched blocks keep their identity
  *   and an unedited file serializes to its stored text (D-18).
  */
-import type { Block, TwoColBlock } from '@/lib/schema';
+import { isCoursePage, pageKind, type Block, type PageKind, type TwoColBlock } from '@/lib/schema';
 import type { Project } from '@/lib/types';
 import { parsePath, setIn } from '../ui/paths';
 import { deepCopy, replaceItem } from '../ui/list';
@@ -267,6 +267,8 @@ export function setBlockIn(project: Project, blockPath: string, block: Block): P
 export const PROJECT_KEY_ORDER: readonly string[] = [
   'slug',
   'visible',
+  'kind',
+  'course',
   'title',
   'subtitle',
   'role',
@@ -285,6 +287,7 @@ export const PROJECT_KEY_ORDER: readonly string[] = [
   'highlights',
   'progress',
   'blocks',
+  'evidence',
 ];
 
 /**
@@ -326,6 +329,56 @@ export function withFields<T extends object>(target: T, changes: Partial<T>): T 
     }
   }
   return changed ? { ...target, ...changes } : target;
+}
+
+/** An object without one of its keys; the same object when it does not have it. */
+export function withoutField<T extends object>(target: T, key: string): T {
+  if (!Object.hasOwn(target, key)) return target;
+  const rest = { ...target } as Record<string, unknown>;
+  delete rest[key];
+  return rest as T;
+}
+
+/** The value each run of changes started from, by the value its last change gave (`fromStart`). */
+const runStarts = new WeakMap<object, object>();
+
+/**
+ * A change that loses nothing on the way. A new kind drops what it has no use for (a course, a file),
+ * and a new address what was said of the old file, while the arrow keys on a closed select pass
+ * through every kind between two, and typing through every letter. So a run of such changes with no
+ * other edit in between works from the value it started with, and a change back gives that same value,
+ * also when its row or its page was closed in between.
+ */
+export function fromStart<T extends object>(value: T, change: (start: T) => T): T {
+  const start = (runStarts.get(value) as T | undefined) ?? value;
+  const next = change(start);
+  if (next !== start) runStarts.set(next, start);
+  return next;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The kind of a page (schema 3.1)
+// ---------------------------------------------------------------------------------------------
+
+/** The kinds of page, as the editor names them. */
+export const PAGE_KIND_OPTIONS = [
+  { value: 'project', label: 'Project' },
+  { value: 'lab', label: 'Lab' },
+  { value: 'coursework', label: 'Coursework' },
+  { value: 'competition', label: 'Competition' },
+] as const satisfies readonly { value: PageKind; label: string }[];
+
+/**
+ * The page under another kind. A page that names no kind is a project, so Project removes the key.
+ * The schema wants a course on a lab or coursework page and refuses one on any other, so the course
+ * comes and goes with the kind. The domain stays as it is even when it names no group of /labs: only
+ * the owner can say which group the page belongs to.
+ */
+export function withPageKind(project: Project, kind: PageKind): Project {
+  if (kind === pageKind(project)) return project;
+  const next = kind === 'project' ? withoutField(project, 'kind') : setProjectIn(project, 'kind', kind);
+  if (!isCoursePage({ kind })) return withoutField(next, 'course');
+  return next.course ? next : setProjectIn(next, 'course', { code: '', title: '', term: '' });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -385,7 +438,8 @@ export function newProject(taken: Iterable<string>, order: number): Project {
 /**
  * A copy of a project: a unique numbered slug, hidden, unfeatured, and new block ids in the copy's
  * own pattern (made from its slug), two-column children included; none repeats an id of the
- * original, even when both slugs give the same prefix. Everything else is copied.
+ * original, even when both slugs give the same prefix. Everything else is copied, evidence with its
+ * ids included: an evidence id is used once on a page, so another page may have it too.
  */
 export function duplicateProject(source: Project, taken: Iterable<string>): Project {
   const copy = deepCopy(source);

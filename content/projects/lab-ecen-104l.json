@@ -1,0 +1,57 @@
+{
+  "slug": "lab-ecen-104l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "ECEN 104L",
+    "title": "Electromagnetics I",
+    "term": "Fall 2025",
+    "tools": []
+  },
+  "title": "ECEN 104L: Electromagnetics I",
+  "subtitle": "Lab reports, Fall 2025",
+  "role": "Coursework",
+  "timeframe": "Fall 2025",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 105,
+  "domain": "Circuits and electronics",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from ECEN 104L, Electromagnetics I, at Santa Clara University, Fall 2025.",
+  "highlights": [
+    "Lab 1: Measurements, big data, and drawing engineering conclusions",
+    "Lab 3: Electromagnetic induction and Faraday's law",
+    "Lab 8: Time delays in wave propagation"
+  ],
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0124",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ecen-104l/ecen-104l-01-lab-1-measurements-big-data-and-drawing-engineer.pdf"
+      },
+      "title": "Lab 1: Measurements, big data, and drawing engineering conclusions",
+      "credit": "team-coursework"
+    },
+    {
+      "id": "ev-0125",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-ecen-104l/ecen-104l-02-lab-3-electromagnetic-induction-and-faraday-s-la.pdf"
+      },
+      "title": "Lab 3: Electromagnetic induction and Faraday's law",
+      "credit": "team-coursework"
+    }
+  ]
+}

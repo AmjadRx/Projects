@@ -205,7 +205,7 @@ export interface Finding {
   file: string;
   /** The field path ("stats[2].proof"), "(path)" for a refused path, or a label from a text check. */
   path: string;
-  /** A public rule id, or BLOCKLIST, SCHEMA, SLUG, PATH, PROOF, MEDIA, INTERNAL-LINK, GPA-COPY, PHONE-COPY, OWN-REPOSITORY. */
+  /** A public rule id, or BLOCKLIST, SCHEMA, SLUG, PATH, PROOF, MEDIA, EVIDENCE, INTERNAL-LINK, GPA-COPY, PHONE-COPY, OWN-REPOSITORY. */
   rule: string;
   message: string;
   severity: 'error' | 'warning';

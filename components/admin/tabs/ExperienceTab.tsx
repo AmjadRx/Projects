@@ -63,6 +63,7 @@ function RoleRow({ role, path, update }: { role: Role; path: string; update: (ne
       <MediaField
         path={logoPath}
         label="Logo"
+        hint="The Experience page does not show this picture yet."
         accept={['image']}
         folder={SITE_MEDIA_FOLDER}
         clearable

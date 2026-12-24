@@ -8,6 +8,7 @@
  * - the project of a build log entry (`log[i].project`, a slug),
  * - stat proofs (`stats[i].proof`, a site path),
  * - navigation and "Now" links (`nav[i].href`, `now[i].href`),
+ * - a link in a page's evidence (`evidence[i].url`),
  * - any other link field (`url` or `href`: project links, link rows, social links),
  * - Markdown links inside any text (`[words](/projects/<slug>)`).
  *
@@ -15,20 +16,20 @@
  * this site's own host, as lib/lint.ts counts them for its internal-link warning.
  *
  * Pure and browser-safe. A rename rewrites each reference to the new slug; a delete removes each
- * one (a proof loses its value, a log entry its project, a link item leaves its list, a Markdown
- * link keeps its words). The log entry of a hidden project leaves with it: it was hidden too
- * (lib/log.ts), and without its project the site would show it.
+ * one (a proof loses its value, a log entry its project, a link or an evidence item that is the link
+ * leaves its list, a Markdown link keeps its words). The log entry of a hidden project leaves with
+ * it: it was hidden too (lib/log.ts), and without its project the site would show it.
  * `applyPatches` writes every change with `setIn`, so untouched files keep their identity.
  */
 import { DEFAULT_SITE_URL, siteHostsOf, sitePathOf, stringValues } from '@/lib/lint';
 import { SITE_FILE } from '@/lib/admin/contract';
 import type { Project, Site } from '@/lib/types';
-import { pathOfEntry, renumber, type Doc } from '../state/store';
+import { pathOfEntry, type Doc } from '../state/store';
 import { parsePath, setIn, updateIn, type PathSegment } from '../ui/paths';
 import { removeItem } from '../ui/list';
 import { isLastVisible, LAST_VISIBLE } from './logic';
 
-export type ReferenceKind = 'skill-proof' | 'stat-proof' | 'log-project' | 'nav-link' | 'now-link' | 'link' | 'markdown';
+export type ReferenceKind = 'skill-proof' | 'stat-proof' | 'log-project' | 'nav-link' | 'now-link' | 'evidence-link' | 'link' | 'markdown';
 
 export interface SlugReference {
   /** The entry key of the project that holds it, or null for content/site.json. */
@@ -49,6 +50,7 @@ export const REFERENCE_KIND_LABELS: Readonly<Record<ReferenceKind, string>> = {
   'log-project': 'Build log entry',
   'nav-link': 'Navigation link',
   'now-link': '"Now" link',
+  'evidence-link': 'Evidence link',
   link: 'Link',
   markdown: 'Link in text',
 };
@@ -66,6 +68,7 @@ const STAT_PROOF = /^stats\[\d+\]\.proof$/;
 const LOG_PROJECT = /^log\[\d+\]\.project$/;
 const NAV_LINK = /^nav\[\d+\]\.href$/;
 const NOW_LINK = /^now\[\d+\]\.href$/;
+const EVIDENCE_LINK = /^evidence\[\d+\]\.url$/;
 /** A link field whose whole list item is the link: nav items, social links, project links, link rows. */
 const LINK_ITEM = /^(?:nav|socialLinks|links|.*\.links)\[\d+\]\.(?:href|url)$/;
 
@@ -120,6 +123,7 @@ function kindOf(path: string, text: string, slug: string, isSite: boolean, hosts
     if (!linksToSlug(text, slug, hosts)) return null;
     if (isSite && NAV_LINK.test(path)) return 'nav-link';
     if (isSite && NOW_LINK.test(path)) return 'now-link';
+    if (!isSite && EVIDENCE_LINK.test(path)) return 'evidence-link';
     return 'link';
   }
   return markdownLinksTo(text, slug, hosts) ? 'markdown' : null;
@@ -195,6 +199,7 @@ export function removalPatch(ref: SlugReference, slug: string, { hosts = SITE_HO
     case 'now-link':
       return { key: ref.key, path: ref.path, op: 'unset' };
     case 'nav-link':
+    case 'evidence-link':
       return { key: ref.key, path: parentPath(ref.path), op: 'drop' };
     case 'markdown': {
       const value = unlinkMarkdown(ref.text, slug, hosts);
@@ -219,6 +224,7 @@ export function describePatch(ref: SlugReference, patch: Patch | null): string {
     return 'The proof is removed.';
   }
   if (ref.kind === 'nav-link') return 'The item is removed from the navigation.';
+  if (ref.kind === 'evidence-link') return 'The evidence item is removed, with its title and caption: it was only a link to this page.';
   if (ref.kind === 'log-project') return 'The entry is removed too: it was hidden with the project.';
   return 'The link is removed from its list.';
 }
@@ -285,10 +291,10 @@ export function renameProject(doc: Doc, key: string, slug: string, patches: read
   };
 }
 
-/** The delete as one edit: the project leaves the list (which is renumbered), with the reference updates. */
+/** The delete as one edit, for `store.edit`: the project leaves the list, with the reference updates. */
 export function deleteProject(doc: Doc, key: string, patches: readonly Patch[]): Doc {
   const next = applyPatches(doc, patches);
-  return { ...next, projects: renumber(next.projects.filter((entry) => entry.key !== key)) };
+  return { ...next, projects: next.projects.filter((entry) => entry.key !== key) };
 }
 
 /** What removing a project needs: the references to list and their updates, or why it is refused. */

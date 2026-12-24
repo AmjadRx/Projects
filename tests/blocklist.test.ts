@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkText, missingBlocklistIsError, parseBlocklist } from '../lib/lint';
 
@@ -51,7 +53,8 @@ describe('CONTENT_BLOCKLIST parsing and matching', () => {
   });
 });
 
-describe('scripts/check-content.mjs', () => {
+// With a list, the check also reads every document of the site, which takes seconds.
+describe('scripts/check-content.mjs', { timeout: 120_000 }, () => {
   const run = (blocklist: string) =>
     spawnSync(
       process.execPath,
@@ -72,6 +75,18 @@ describe('scripts/check-content.mjs', () => {
     expect(result.stdout).toContain('BLOCKLIST');
     expect(result.stdout).toContain('content/projects/fsae-bronco-racing.json');
     expect(`${result.stdout}${result.stderr}`.toLowerCase()).not.toContain('molicel');
+  });
+
+  it('reads the words inside the documents of the site, and names the file and the page', () => {
+    const reports = (fs.readdirSync('public/media', { recursive: true }) as string[]).filter((name) => name.endsWith('.pdf'));
+    // Words that stand on the first page of a lab report, and in no file of the content, the docs, or the interface.
+    const file = reports.find((name) => name.endsWith('ceng-43l-02-torsion-test-lab-report.pdf'));
+    const result = run(file ? 'shear strain is given by' : 'zorblax');
+    expect(result.stdout).toContain(`${reports.length} documents read for private terms`);
+    if (!file) return;
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`public/media/${file.split(path.sep).join('/')}  page 2  BLOCKLIST  Matches private term 1`);
+    expect(`${result.stdout}${result.stderr}`.toLowerCase()).not.toContain('shear strain is given');
   });
 
   it('checks the admin source too, since its JavaScript is a public static file', () => {

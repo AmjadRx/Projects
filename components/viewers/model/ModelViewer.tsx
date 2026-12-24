@@ -86,7 +86,14 @@ function ToolButton({
   );
 }
 
-export default function ModelViewer({ media, views, explode: offerExplode, callouts, inLightbox = false }: ModelViewerProps) {
+export default function ModelViewer({
+  media,
+  label = UI.viewers.model.modelFallback,
+  views,
+  explode: offerExplode,
+  callouts,
+  inLightbox = false,
+}: ModelViewerProps) {
   const offered: ModelView[] = views.length > 0 ? views : ['realistic'];
   const slotId = useId();
   const partsLabelId = useId();
@@ -310,7 +317,7 @@ export default function ModelViewer({ media, views, explode: offerExplode, callo
 
   return (
     <ViewerFrame
-      label={UI.viewers.model.modelFallback}
+      label={label}
       kind={UI.viewers.kind.model}
       aspect={MODEL_ASPECT}
       caption={media.caption}

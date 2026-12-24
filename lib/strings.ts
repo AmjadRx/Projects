@@ -96,6 +96,78 @@ export const UI = {
     /** The line under the heading and the filter's count, in the Projects boards' words (Site.dc.html). */
     line: 'Every project in sheet order. Filter by domain.',
     count: (shown: number, total: number) => `${shown} of ${total} projects`,
+    /** The chips over the domain filter: the kinds of page on the index, and the way to /labs. */
+    kindLabel: 'Filter by kind',
+    kinds: { project: 'Projects', competition: 'Competitions', lab: 'Labs' },
+    /** The same two lines once the index holds competitions too. */
+    lineWithCompetitions: 'Every project and competition in sheet order. Filter by kind or domain.',
+    countWithCompetitions: (shown: number, total: number) => `${shown} of ${total} projects and competitions`,
+    /** The filters together leave no card. */
+    none: 'Nothing matches both filters.',
+  },
+  /** The Evidence section of a page (ARCHITECTURE_R4.md 4.4): its groups, the credit chips, and the links. */
+  evidence: {
+    title: 'Evidence',
+    kinds: {
+      image: 'Pictures',
+      document: 'Documents',
+      model: '3D models',
+      video: 'Videos',
+      file: 'Files',
+      repo: 'Repositories',
+      link: 'Links',
+    },
+    credits: { own: 'Own work', team: 'Team work', issued: 'Issued', coursework: 'Coursework', 'team-coursework': 'Team coursework' },
+    /** Opens a document's reader on the page; the title follows for screen readers. */
+    read: 'Read',
+    /** Opens the file itself; its title and what will happen follow for screen readers. */
+    openFile: 'Open file',
+    newTab: 'opens in a new tab',
+    openLink: 'Open link',
+  },
+  /** The public feed as Markdown, /portfolio.md (ARCHITECTURE_R4.md 7). */
+  feed: {
+    generated: (date: string) => `Generated ${date}.`,
+    lists: {
+      projects: 'Projects',
+      labs: 'Coursework and labs',
+      competitions: 'Competitions',
+      experience: 'Experience',
+      honors: 'Honors',
+      skills: 'Skills',
+      education: 'Education',
+    },
+    dates: 'Dates',
+    tags: 'Tags',
+    page: 'Page',
+    evidence: 'Evidence',
+  },
+  /** /labs, its entries' pages, and the strip on the home page (ARCHITECTURE_R4.md 4). */
+  labs: {
+    title: 'Coursework and labs',
+    line: 'Every entry by discipline, newest term first.',
+    /** In place of the register while it has no entry. */
+    empty: 'Entries are being added.',
+    termLabel: 'Filter by term',
+    allTerms: 'All terms',
+    textLabel: 'Filter by text',
+    count: (shown: number, total: number) => `${shown} of ${total} entries`,
+    entries: (n: number) => (n === 1 ? '1 entry' : `${n} entries`),
+    none: 'No entry matches these filters.',
+    clear: 'Clear the filters',
+    /** The register's column heads, and the cells of an entry's title block. */
+    code: 'Code',
+    entryTitle: 'Title',
+    course: 'Course',
+    term: 'Term',
+    tools: 'Tools',
+    evidence: 'Evidence',
+    evidenceCount: (n: number) => (n === 1 ? '1 item' : `${n} items`),
+    /** The links at the foot of an entry's page, and their line. */
+    pager: 'Previous and next entry',
+    entryOf: (n: number, total: number) => `Entry ${n} of ${total}`,
+    /** The strip's link to /labs. */
+    all: 'All entries',
   },
   /**
    * The project card: the cue on a featured card, the tag on a cover that is a video or a model, and
@@ -147,6 +219,10 @@ export const UI = {
     noProof: 'No project page',
     education: 'Education',
     honors: 'Honors',
+    /** Opens an honors entry's evidence, by what its own words call it; the honor follows for screen readers. */
+    viewCertificate: (n: number) => (n === 1 ? 'View certificate' : 'View certificates'),
+    viewPicture: (n: number) => (n === 1 ? 'View picture' : 'View pictures'),
+    viewEvidence: 'View evidence',
   },
   contact: {
     emailMe: 'Email me',
@@ -190,7 +266,7 @@ export const UI = {
     /** The list of results, for assistive technology. */
     results: 'Results',
     close: 'Close',
-    groups: { pages: 'Pages', projects: 'Projects', sections: 'Sections' },
+    groups: { pages: 'Pages', projects: 'Projects', labs: 'Labs', sections: 'Sections' },
     /** The line beside a result: a page, a section of a project page (a project shows its sheet). */
     page: 'Page',
     section: 'Section',

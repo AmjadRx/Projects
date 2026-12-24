@@ -84,7 +84,7 @@ describe('the pages Lighthouse CI measures', () => {
     const { url } = config.lighthouseConfig({ LHCI_PORT: '3123' }, root).ci.collect;
     const projects = loadPublicProjects().map((project) => `/projects/${project.slug}`);
     expect(projects.length).toBeGreaterThan(0);
-    expect(url).toEqual(['/', '/projects', '/about', '/experience', '/log', '/contact', ...projects].map((r) => `http://localhost:3123${r}`));
+    expect(url).toEqual(['/', '/projects', '/labs', '/about', '/experience', '/log', '/contact', ...projects].map((r) => `http://localhost:3123${r}`));
   });
 
   it('are exactly the pages the sitemap publishes', () => {

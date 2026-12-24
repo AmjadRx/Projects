@@ -45,7 +45,7 @@ export interface Finding {
   file: string;
   /** The field path inside the file ("stats[2].proof"), or "line 12" for Markdown. */
   path: string;
-  /** A public rule id, or BLOCKLIST, PROOF, SCHEMA, SLUG, JSON, MEDIA, INTERNAL-LINK. */
+  /** A public rule id, or BLOCKLIST, PROOF, SCHEMA, SLUG, JSON, MEDIA, EVIDENCE, TERM, INTERNAL-LINK. */
   rule: string;
   message: string;
   severity: 'error' | 'warning';
@@ -237,7 +237,7 @@ function composedProjectStrings(project: Project): { path: string; text: string 
 // ---------------------------------------------------------------------------------------------
 
 /** The public routes that exist apart from project pages (ARCHITECTURE.md section 5). */
-export const STATIC_ROUTES: readonly string[] = ['/', '/about', '/experience', '/projects', '/log', '/contact'];
+export const STATIC_ROUTES: readonly string[] = ['/', '/about', '/experience', '/projects', '/labs', '/log', '/contact'];
 
 /** True when an internal path names a page the site renders. Hidden projects do not count. */
 export function resolvesToPage(href: string, visibleSlugs: ReadonlySet<string>): boolean {
@@ -339,8 +339,8 @@ function internalLinkWarnings(content: ValidContent, visibleSlugs: ReadonlySet<s
 /** "GPA" followed closely by a number ("Major GPA 3.65", "GPA: 3.7"), or a number before it. */
 const GPA_MENTION = /\bGPA\b[^\d\n]{0,12}\d|\d\.\d{1,3}\b[^\d\n]{0,12}\bGPA\b/i;
 /** A North American phone number written with separators: "(530) 407-6321", "+1 530.407.6321". */
-const PHONE_NUMBER = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
-const TEL_LINK = /\btel:/i;
+export const PHONE_NUMBER = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/;
+export const TEL_LINK = /\btel:/i;
 
 /** True when a label names the GPA: the configured GPA label, or any label with the word "GPA". */
 export function isGpaName(label: string, gpaLabel: string): boolean {
@@ -487,6 +487,81 @@ function mediaAddressFindings(file: string, value: unknown, path: PropertyKey[] 
   return out;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Evidence (ARCHITECTURE_R4.md sections 2 and 3)
+// ---------------------------------------------------------------------------------------------
+
+/** Vercel Blob, where the admin stores files over 4 MB: the same rule as isBlobUrl in lib/media.ts. */
+const BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/;
+/** An address the repository card can read. Stricter than parseRepoUrl (lib/github-repo.ts): written plainly, as GitHub shows it. */
+export const REPOSITORY_ADDRESS = /^https:\/\/github\.com\/[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}\/(?!\.{1,2}\/?$)(?![^/]*\.git\/?$)[a-z0-9._-]{1,100}\/?$/i;
+/** Cloud-drive hosts that the DRIVE-LINK pattern does not name. */
+const DRIVE_HOSTS = /(?:^|\.)(?:drive\.usercontent\.google\.com|dropboxusercontent\.com|db\.tt)$/;
+
+function hostOf(address: string): string {
+  try {
+    return new URL(address).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** True for a file the site hosts itself: in the repository, or in Blob. */
+function isHostedFile(src: string): boolean {
+  return src.startsWith('/media/') || (src.startsWith('https://') && BLOB_HOST.test(hostOf(src)));
+}
+
+/**
+ * Evidence is hosted by the site, never linked from somewhere else, except a YouTube or Vimeo
+ * video. A `repo` item is a GitHub repository and a `link` item a web address or a page of this
+ * site. An item with no file or address yet is left out of the page, which the owner is told.
+ */
+function evidenceFindings(content: ValidContent): Finding[] {
+  const out: Finding[] = [];
+  const add = (file: string, path: string, message: string, severity: Finding['severity'] = 'error') => {
+    out.push({ file, path, rule: 'EVIDENCE', message, severity });
+  };
+  const checkFile = (file: string, at: string, media: { kind?: string; src: string; poster?: string; captions?: string }) => {
+    if (media.src.trim() === '') add(file, `${at}.src`, 'This evidence has no file yet, so the page leaves it out.', 'warning');
+    for (const key of ['src', 'poster', 'captions'] as const) {
+      const address = media[key]?.trim() ?? '';
+      if (address === '' || (key === 'src' && media.kind === 'embed') || isHostedFile(address)) continue;
+      add(file, `${at}.${key}`, 'The site hosts its own evidence: upload the file and use its /media/ path or its Blob address.');
+    }
+  };
+
+  content.site.honors.forEach((honor, h) => {
+    (honor.evidence ?? []).forEach((media, i) => checkFile(content.siteFile, `honors[${h}].evidence[${i}]`, media));
+  });
+  for (const { file, project } of content.projectFiles) {
+    (project.evidence ?? []).forEach((item, i) => {
+      if (item.kind !== 'repo' && item.kind !== 'link') {
+        checkFile(file, `evidence[${i}].media`, item.media);
+        return;
+      }
+      const path = `evidence[${i}].url`;
+      const address = item.url.trim();
+      if (address === '') add(file, path, 'This evidence has no address yet, so the page leaves it out.', 'warning');
+      else if (item.kind === 'repo' && !REPOSITORY_ADDRESS.test(address)) add(file, path, 'A repository is written https://github.com/owner/name.');
+      else if (!isSafeAddress(address)) add(file, path, 'An evidence link is an https address or a path on this site.');
+      else if (DRIVE_HOSTS.test(hostOf(address))) add(file, path, 'No cloud-drive links.');
+    });
+  }
+  return out;
+}
+
+/** A course's term as /labs can put it in order: a season and a year. */
+const TERM = /^(winter|spring|summer|fall) (\d{4})$/i;
+
+/** A term written another way still shows, but the register may not be able to place it in time. */
+function termFindings(content: ValidContent): Finding[] {
+  return content.projectFiles.flatMap(({ file, project }) =>
+    project.course && !TERM.test(project.course.term.trim())
+      ? [{ file, path: 'course.term', rule: 'TERM', message: 'Write the term as a season and a year, such as "Fall 2024": /labs orders its entries by it.', severity: 'warning' as const }]
+      : [],
+  );
+}
+
 /** Links into this site's own repository fail the check (docs/V3_PLAN.md D-22). */
 function repositoryLinkFindings(file: string, value: unknown, repository: string | undefined): Finding[] {
   if (!repository) return [];
@@ -606,6 +681,8 @@ export function lintContent(content: ValidContent, options: CheckOptions): Findi
 
   findings.push(...proofFindings(content.site, slugs, visibleSlugs, content.siteFile));
   findings.push(...copyFindings(content));
+  findings.push(...evidenceFindings(content));
+  findings.push(...termFindings(content));
   const files = [
     { file: content.siteFile, value: content.site as unknown },
     ...content.projectFiles.map(({ file, project }) => ({ file, value: project as unknown })),

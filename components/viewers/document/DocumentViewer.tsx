@@ -15,13 +15,13 @@ import WordReader from './WordReader';
  * `title` is the document's name: it names the viewer and leads the caption line. `media.alt`
  * is the text alternative, read by assistive technology.
  */
-export default function DocumentViewer({ media, title, docType }: DocumentViewerProps) {
+export default function DocumentViewer({ media, title, docType, atOnce }: DocumentViewerProps) {
   const name = title?.trim() || undefined;
   const label = name ?? UI.viewers.document.documentFallback;
   const caption = captionLine(name, media.caption);
   return docType === 'docx' ? (
-    <WordReader media={media} label={label} caption={caption} />
+    <WordReader media={media} label={label} caption={caption} atOnce={atOnce} />
   ) : (
-    <PdfReader media={media} label={label} caption={caption} />
+    <PdfReader media={media} label={label} caption={caption} atOnce={atOnce} />
   );
 }

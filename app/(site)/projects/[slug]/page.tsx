@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import BlockRenderer from '@/components/blocks/BlockRenderer';
+import EvidenceSection from '@/components/evidence/EvidenceSection';
 import { CalloutRow, shownCallouts } from '@/components/sheet/callouts';
+import CourseBlock from '@/components/sheet/CourseBlock';
 import CoverStage from '@/components/sheet/CoverStage';
 import DimensionCallouts from '@/components/sheet/DimensionCallouts';
 import Glass from '@/components/sheet/Glass';
@@ -30,7 +32,7 @@ type Params = { slug: string };
 const VideoPlayer = dynamic(() => import('@/components/viewers/video/VideoPlayer'));
 const ModelViewer = dynamic(() => import('@/components/viewers/model/ModelViewer'));
 
-/** Only visible projects get a page; any other slug is a 404 (ARCHITECTURE.md 4). */
+/** Only visible pages get an address; any other slug is a 404 (ARCHITECTURE.md 4). */
 export const dynamicParams = false;
 
 /** Over this many characters a title steps down on phones (the canvas's pj-title--long), so it never runs past four lines. */
@@ -66,13 +68,13 @@ function printAddress(slug: string): string {
 }
 
 export function generateStaticParams(): Params[] {
-  return siteData().projects.map((project) => ({ slug: project.slug }));
+  return siteData().pages.map((page) => ({ slug: page.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  const { site, projects } = siteData();
-  const project = projects.find((p) => p.slug === slug);
+  const { site, pages } = siteData();
+  const project = pages.find((p) => p.slug === slug);
   if (!project) return {};
   // The share image is the project's generated sheet (lib/og/), not its cover photo.
   return pageMetadata(site, {
@@ -106,8 +108,8 @@ function Cover({ project, cover }: { project: Project; cover: ResolvedMedia | nu
   return <DimensionCallouts media={cover} callouts={callouts} layout="auto" drawn zoom sizes={COVER_SIZES} priority />;
 }
 
-/** One side of the pager: the direction, the sheet number, and the project's title. */
-function PagerLink({ project, sheet, sheets, dir }: { project: Project; sheet: number; sheets: number; dir: 'prev' | 'next' }) {
+/** One side of the pager: the direction, the place in the collection, and the page's title. */
+function PagerLink({ project, place, dir }: { project: Project; place: string; dir: 'prev' | 'next' }) {
   return (
     <Link href={`/projects/${project.slug}`} className={cn('pj-pager__link ar-glass', `pj-pager__link--${dir}`)}>
       <span className="pj-pager__dir">
@@ -115,7 +117,7 @@ function PagerLink({ project, sheet, sheets, dir }: { project: Project; sheet: n
         {dir === 'prev' ? UI.projects.previous : UI.projects.next}
         {dir === 'next' ? <Icon icon={ArrowRight} size={18} /> : null}
       </span>
-      <span className="pj-pager__sheet">{UI.projects.sheetOf(sheet, sheets)}</span>
+      <span className="pj-pager__sheet">{place}</span>
       <span className="pj-pager__title">{project.title}</span>
     </Link>
   );
@@ -125,38 +127,46 @@ function PagerLink({ project, sheet, sheets, dir }: { project: Project; sheet: n
  * A project page (ARCHITECTURE.md 5; the canvas's Project board): the back link, the title and
  * subtitle; the cover with its dimension callouts; the title block (under the cover on phones and
  * tablets, the sticky rail from 1024 px); the pitch and highlights; the progress strip when there
- * is one; the blocks in order; and the previous and next project.
+ * is one; the blocks in order; the evidence; and the previous and next project.
+ *
+ * A lab or coursework page is the same sheet with a compact header (ARCHITECTURE_R4.md 4.2): its title
+ * block holds the course, the term, and the tools alone, with no maturity scale; it goes back to
+ * /labs; and its pager follows the register.
  *
  * Printed, the article is one drawing sheet (app/print.css, the Print board): its data-print-*
  * attributes carry the words the sheet adds, the page address, the owner's name over the title, and
  * the label over the highlights. Nothing else changes in the markup.
  *
  * Everything after the cover sits in Suspense boundaries (the title block, the summary, the
- * progress, the blocks, the pager): the server sends the page as before (a boundary adds two HTML
+ * progress, the blocks, the evidence, the pager): the server sends the page as before (a boundary adds two HTML
  * comments), and in the browser React hydrates the head and the cover first, then each part on its
  * own, in short slices between frames, so no one long task holds the page (ARCHITECTURE.md 9: TBT).
  */
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const { site, projects, resolveLink } = siteData();
-  const index = projects.findIndex((p) => p.slug === slug);
-  if (index < 0) notFound();
-  const project = projects[index];
-  const previous = index > 0 ? projects[index - 1] : undefined;
-  const next = index < projects.length - 1 ? projects[index + 1] : undefined;
+  const { site, pages, projects, labs, resolveLink } = siteData();
+  const project = pages.find((p) => p.slug === slug);
+  if (!project) notFound();
+  const { course } = project;
+  const collection = course ? labs : projects;
+  const index = collection.indexOf(project);
+  const previous = index > 0 ? collection[index - 1] : undefined;
+  const next = index < collection.length - 1 ? collection[index + 1] : undefined;
+  const place = (n: number) => (course ? UI.labs.entryOf(n, labs.length) : UI.projects.sheetOf(n, projects.length));
   const cover = resolveMedia(project.cover);
   const highlights = project.highlights.filter(hasText);
   const steps = project.progress?.steps.filter((s) => hasText(s.label)) ?? [];
+  const rev = course ? undefined : projectRevDate(project.slug);
   const word = longestWord(project.title);
 
   return (
     <>
-      <article className="pj-sheet" data-print-address={printAddress(project.slug)}>
-        <JsonLd data={creativeWorkJsonLd(site, project, projectRevDate(project.slug))} />
+      <article className={cn('pj-sheet', course && 'lb-entry')} data-print-address={printAddress(project.slug)}>
+        <JsonLd data={creativeWorkJsonLd(site, project, rev)} />
         <div className="hm-wrap pj-top">
-          <Link href="/projects" className="pj-back">
+          <Link href={course ? '/labs' : '/projects'} className="pj-back">
             <Icon icon={ArrowLeft} size={18} />
-            <span className="pj-back__text">{UI.projects.backToProjects}</span>
+            <span className="pj-back__text">{course ? UI.labs.title : UI.projects.backToProjects}</span>
           </Link>
           <header className="pj-head" data-print-owner={hasText(site.personal.name) ? site.personal.name.trim() : undefined}>
             <h1
@@ -176,14 +186,11 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
           <Suspense>
             <aside className="pj-rail" aria-label={UI.titleBlock.caption}>
-              <TitleBlock
-                project={project}
-                sheet={index + 1}
-                sheets={projects.length}
-                rev={projectRevDate(project.slug)}
-                resolveLink={resolveLink}
-                rail
-              />
+              {course ? (
+                <CourseBlock course={course} rail />
+              ) : (
+                <TitleBlock project={project} sheet={index + 1} sheets={projects.length} rev={rev} resolveLink={resolveLink} rail />
+              )}
             </aside>
           </Suspense>
 
@@ -218,14 +225,18 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
           <Suspense>
             <BlockRenderer blocks={project.blocks} ctx={{ resolveLink, level: 2, idPrefix: '', label: project.title }} />
           </Suspense>
+
+          <Suspense>
+            <EvidenceSection page={project} resolveLink={resolveLink} />
+          </Suspense>
         </div>
       </article>
 
       <Suspense>
         {previous || next ? (
-          <nav className="hm-wrap pj-pager" aria-label={UI.projects.pager}>
-            {previous ? <PagerLink project={previous} sheet={index} sheets={projects.length} dir="prev" /> : null}
-            {next ? <PagerLink project={next} sheet={index + 2} sheets={projects.length} dir="next" /> : null}
+          <nav className="hm-wrap pj-pager" aria-label={course ? UI.labs.pager : UI.projects.pager}>
+            {previous ? <PagerLink project={previous} place={place(index)} dir="prev" /> : null}
+            {next ? <PagerLink project={next} place={place(index + 2)} dir="next" /> : null}
           </nav>
         ) : null}
       </Suspense>

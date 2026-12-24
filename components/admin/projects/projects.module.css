@@ -5,20 +5,24 @@
  * the admin. Colors are tokens from app/tokens.css only; layout follows the `.adm` container.
  */
 
-/* ---- Row heads (the project list and the block list) ----------------------------------------- */
+/* ---- Row heads (the project list, the block list, and the evidence) -------------------------- */
 
 /*
  * A row head holds the handle, the title, and up to six tools. On a narrow admin the title keeps
- * the first line beside the handle and the tools wrap to a second line, aligned right.
+ * the first line beside the handle and the tools wrap to a second line, aligned right. The evidence
+ * is a ListEditor, whose rows are its own, so its list carries the class.
  */
 @container adm (max-width: 559px) {
-  .head {
+  .head,
+  .evidence :global(.adm-list__head) {
     flex-wrap: wrap;
   }
-  .head > :global(.adm-list__title) {
+  .head > :global(.adm-list__title),
+  .evidence :global(.adm-list__title) {
     flex: 1 1 calc(100% - 48px);
   }
-  .head > :global(.adm-list__tools) {
+  .head > :global(.adm-list__tools),
+  .evidence :global(.adm-list__tools) {
     margin-left: auto;
   }
 }

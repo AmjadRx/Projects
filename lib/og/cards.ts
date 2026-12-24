@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 import { hasText, statusText } from '../format';
 import { UI } from '../strings';
-import type { Project, Site } from '../types';
+import type { Course, Project, Site } from '../types';
 
 /** Every Open Graph image is 1200 by 630 px, the size link previews ask for. */
 export const OG_WIDTH = 1200;
@@ -37,7 +37,18 @@ export interface ProjectCard {
   maturity?: { step: number; label: string };
 }
 
-export type Card = HomeCard | ProjectCard;
+/** A lab or coursework page's image: its title block holds the course, as the page's does. */
+export interface CourseCard {
+  kind: 'course';
+  title: string;
+  subtitle?: string;
+  course: string;
+  code: string;
+  term: string;
+  tools?: string;
+}
+
+export type Card = HomeCard | ProjectCard | CourseCard;
 
 const trimmed = (value: string | undefined | null) => (hasText(value) ? value.trim() : undefined);
 
@@ -71,6 +82,21 @@ export function projectCard(project: Project, sheet: number, sheets: number, rev
   };
 }
 
+/** A lab or coursework page's image, as its title block shows it (components/sheet/CourseBlock.tsx). */
+export function courseCard(page: Pick<Project, 'title' | 'subtitle'>, course: Course): CourseCard {
+  const subtitle = trimmed(page.subtitle);
+  const tools = (course.tools ?? []).filter(hasText).map((tool) => tool.trim());
+  return {
+    kind: 'course',
+    title: page.title.trim(),
+    ...(subtitle ? { subtitle } : {}),
+    course: course.title.trim(),
+    code: course.code.trim(),
+    term: course.term.trim(),
+    ...(tools.length > 0 ? { tools: tools.join(', ') } : {}),
+  };
+}
+
 /**
  * The owner's initials: the first letter of the first and of the last word of the name, in
  * capitals. One word gives one letter; an empty name gives none.
@@ -100,6 +126,16 @@ function sentences(parts: (string | undefined)[]): string {
 export function cardAlt(card: Card): string {
   if (card.kind === 'home') {
     return sentences([card.headline !== card.name ? card.headline : undefined, card.name ? `${UI.seo.name}: ${card.name}` : undefined]);
+  }
+  if (card.kind === 'course') {
+    return sentences([
+      card.title,
+      card.subtitle,
+      `${UI.labs.course}: ${card.course}`,
+      `${UI.labs.code}: ${card.code}`,
+      `${UI.labs.term}: ${card.term}`,
+      card.tools ? `${UI.labs.tools}: ${card.tools}` : undefined,
+    ]);
   }
   return sentences([
     card.title,

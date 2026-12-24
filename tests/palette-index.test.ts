@@ -20,18 +20,20 @@ const groupOf = (index: PaletteIndex, label: string) => index.groups.find((g) =>
 describe('the index of the seed', () => {
   const index = paletteIndex();
 
-  it('has the three groups in the bundle order', () => {
-    expect(index.groups.map((g) => g.label)).toEqual(['Pages', 'Projects', 'Sections']);
+  it('has the three groups in the bundle order, and the lab entries after the projects when there are any', () => {
+    const { labs } = siteData();
+    expect(index.groups.map((g) => g.label)).toEqual(['Pages', 'Projects', ...(labs.length > 0 ? ['Labs'] : []), 'Sections']);
   });
 
   it('lists home and the nav pages, and offers the nav names when nothing matches', () => {
     const { site } = siteData();
     expect(groupOf(index, 'Pages')).toEqual([
       { label: 'Home', meta: 'Page', href: '/' },
-      ...site.nav.map((item) => ({ label: item.label, meta: 'Page', href: item.href })),
+      // /labs goes by its own heading, so its other name finds it too.
+      ...site.nav.map((item) => ({ label: item.href === '/labs' ? 'Coursework and labs' : item.label, meta: 'Page', href: item.href })),
     ]);
     expect(index.pages).toEqual(site.nav.map((item) => item.label));
-    expect(index.pages).toEqual(['Projects', 'About', 'Experience', 'Build log', 'Contact']);
+    expect(index.pages).toEqual(['Projects', 'Labs', 'About', 'Experience', 'Build log', 'Contact']);
   });
 
   it('lists every visible project in order with its sheet, as the 1440 board shows Raven', () => {
@@ -104,6 +106,7 @@ describe('the sections of a project page', () => {
     const index = buildPaletteIndex({
       site,
       resolveLink,
+      labs: [],
       projects: [{ ...raven, blocks: [{ id: 'a b#c', type: 'heading', text: 'Odd' }] }],
     });
     expect(groupOf(index, 'Sections')).toEqual([{ label: 'Raven: Odd', meta: 'Section', href: '/projects/raven#a%20b%23c' }]);
@@ -193,7 +196,7 @@ describe('the index of a site with a hidden project', () => {
   });
 
   it('drops the nav item that leads to it, and keeps the empty heading out', () => {
-    expect(groupOf(index, 'Pages').map((p) => p.label)).toEqual(['Home', 'Projects', 'About', 'Experience', 'Build log', 'Contact']);
+    expect(groupOf(index, 'Pages').map((p) => p.label)).toEqual(['Home', 'Projects', 'Coursework and labs', 'About', 'Experience', 'Build log', 'Contact']);
     expect(index.pages).not.toContain('Fixture nav item');
     expect(served).not.toContain('fx-empty-heading');
   });

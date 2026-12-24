@@ -8,11 +8,12 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
  * - `view`: when the viewer comes near the viewport, on every device. For light engines.
  * - `view-or-tap`: near the viewport on a desktop with a fine pointer; on phones and tablets the
  *   poster waits for a tap. For heavy engines (3D, documents).
+ * - `now`: at once, for a viewer that appears because the visitor asked for it.
  *
- * Either way, on a metered or slow connection (Save-Data, 2g, 3g) every viewer waits for a tap.
- * Until the effect runs (and on the server) the viewer is inactive: the poster always paints first.
+ * With the first two, on a metered or slow connection (Save-Data, 2g, 3g) every viewer waits for a
+ * tap, and until the effect runs (and on the server) the viewer is inactive: the poster paints first.
  */
-export type ActivationPolicy = 'view' | 'view-or-tap';
+export type ActivationPolicy = 'view' | 'view-or-tap' | 'now';
 
 interface NetworkInformationLike {
   saveData?: boolean;
@@ -43,7 +44,7 @@ export interface ViewerActivation {
 }
 
 export function useViewerActivation(ref: RefObject<Element>, policy: ActivationPolicy): ViewerActivation {
-  const [active, setActive] = useState(false);
+  const [active, setActive] = useState(policy === 'now');
   const [requiresTap, setRequiresTap] = useState(false);
 
   useEffect(() => {

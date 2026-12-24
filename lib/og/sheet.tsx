@@ -18,7 +18,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { UI } from '../strings';
-import { OG_HEIGHT, OG_WIDTH, type Card, type HomeCard, type ProjectCard } from './cards';
+import { OG_HEIGHT, OG_WIDTH, type Card, type CourseCard, type HomeCard, type ProjectCard } from './cards';
 import { face, type FaceName } from './fonts';
 import type { Palette } from './palette';
 import { breakLines, clampLines, fitText, wholeSize, type Fitted } from './text';
@@ -398,6 +398,21 @@ function projectRows(card: ProjectCard, width: number, level: number): Row[] {
   return rows;
 }
 
+/** A lab or coursework page's title block, as components/sheet/CourseBlock.tsx lays it out. */
+function courseRows(card: CourseCard, width: number, level: number): Row[] {
+  const values = from(VALUE_SIZES, level);
+  const code = Math.floor(width / 2);
+  const rows: Row[] = [
+    [{ label: UI.labs.course, width, value: cellValue(card.course, width, from(LEAD_SIZES, level)) }],
+    [
+      { label: UI.labs.code, width: code, value: cellValue(card.code, code, values) },
+      { label: UI.labs.term, width: width - code, value: cellValue(card.term, width - code, values) },
+    ],
+  ];
+  if (card.tools) rows.push([{ label: UI.labs.tools, width, value: cellValue(card.tools, width, values) }]);
+  return rows;
+}
+
 /** The home image's title block at a width and a type level: the owner's name. */
 function homeRows(card: HomeCard, width: number, level: number): Row[] {
   return card.name ? [[{ label: UI.seo.name, width, value: cellValue(card.name, width, from(LEAD_SIZES, level)) }]] : [];
@@ -465,7 +480,7 @@ interface ProjectText {
  * the title fits (lib/og/text.ts fitText) above the subtitle at that step's size. Past the last
  * step, the title keeps the room the subtitle's first line leaves, and the subtitle the rest.
  */
-function projectText(card: ProjectCard, width: number, maxHeight: number): ProjectText {
+function projectText(card: ProjectCard | CourseCard, width: number, maxHeight: number): ProjectText {
   const titleAt = measure('title', TRACKING);
   const subtitleAt = (size: number) => (card.subtitle ? setText(card.subtitle, 'subtitle', width, [size], subtitleLine) : null);
   const below = (subtitle: SetText | null) => (subtitle ? SUBTITLE_GAP + height(subtitle) : 0);
@@ -514,8 +529,9 @@ function homeLayout(card: HomeCard) {
  * A project image's layout: the title block fitted first, then the title and subtitle, which run
  * across the sheet when all of them clear the block, else stand in the column beside it.
  */
-function projectLayout(card: ProjectCard) {
-  const block = fitBlock((width, level) => projectRows(card, width, level), PROJECT_BLOCKS, OG_HEIGHT - BAND - BLOCK_TOP);
+function projectLayout(card: ProjectCard | CourseCard) {
+  const rowsAt = (width: number, level: number) => (card.kind === 'course' ? courseRows(card, width, level) : projectRows(card, width, level));
+  const block = fitBlock(rowsAt, PROJECT_BLOCKS, OG_HEIGHT - BAND - BLOCK_TOP);
   const blockTop = OG_HEIGHT - BAND - block.height;
   const column = projectText(card, OG_WIDTH - BAND - block.width - GAP - LEFT, TEXT_H);
   const across = projectText(card, TEXT_W, TEXT_H);
@@ -537,7 +553,7 @@ function HomeImage({ card, palette }: { card: HomeCard; palette: Palette }) {
   );
 }
 
-function ProjectImage({ card, palette }: { card: ProjectCard; palette: Palette }) {
+function ProjectImage({ card, palette }: { card: ProjectCard | CourseCard; palette: Palette }) {
   const { block, text } = projectLayout(card);
   return (
     <Sheet palette={palette}>

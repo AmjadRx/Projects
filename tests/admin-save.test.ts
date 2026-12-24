@@ -11,7 +11,10 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getContent } from '../app/api/content/route';
 import { POST as save } from '../app/api/save/route';
+import { newEvidenceItem } from '../components/admin/projects/evidence';
+import { withPageKind } from '../components/admin/projects/logic';
 import { serializeContent, type ContentResponse, type SaveResponse } from '../lib/admin/contract';
+import type { Project } from '../lib/types';
 import { adminRequest, FakeGitHub, installFakeGitHub, pushSpareProject, ROOT, saveBodyFrom, seedFiles, stubAdminEnv } from './admin-github-fake';
 
 type Json = Record<string, any>;
@@ -265,6 +268,35 @@ describe('POST /api/save: the content check', () => {
     const body = await res.json();
     expect(body.code).toBe('content-check');
     expect(body.findings).toContainEqual(expect.objectContaining({ file: SITE, rule: 'PROOF', path: 'stats[3].proof', severity: 'error' }));
+  });
+
+  it('refuses a page as the editor starts it, naming each field the owner still has to fill, and saves it once they are filled', async () => {
+    const content = await load();
+    const page = withPageKind(fileOf(content, RAVEN) as Project, 'lab');
+    const send = (data: object) => post(saveBodyFrom(content, [{ path: RAVEN, data }]));
+    const refusedFields = async (data: object) => {
+      const res = await send(data);
+      expect(res.status).toBe(422);
+      return ((await res.json()) as Json).findings.map((f: Json) => f.path).sort();
+    };
+    expect(await refusedFields({ ...page, evidence: [newEvidenceItem([])] })).toEqual([
+      'course.code',
+      'course.term',
+      'course.title',
+      'evidence[0].credit',
+      'evidence[0].title',
+    ]);
+    // The schema looks at the group of /labs once every field passes on its own.
+    const item = { ...newEvidenceItem([]), title: 'A test picture', credit: 'own' };
+    const worded = { ...page, course: { code: 'TEST 1L', title: 'A test course', term: 'Fall 2024' }, evidence: [item] };
+    expect(await refusedFields(worded)).toEqual(['domain']);
+    expect(fake.refs.has('draft')).toBe(false);
+
+    const saved = await send({ ...worded, domain: 'Circuits and electronics' });
+    expect(saved.status).toBe(200);
+    // It has no file yet, which the owner is told, and which blocks nothing.
+    const { warnings } = (await saved.json()) as SaveResponse;
+    expect(warnings.map((f) => `${f.rule} ${f.path}`)).toContain('EVIDENCE evidence[0].media.src');
   });
 
   it('saves with guard-rail warnings, which never block', async () => {

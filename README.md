@@ -37,8 +37,10 @@ holds the published site.
 | `npm run test:e2e` | The end-to-end and accessibility suite (Playwright and axe, Google Chrome), on a production build it makes itself. |
 | `npm run lighthouse` | Lighthouse CI against the budgets in `docs/ARCHITECTURE.md`, on every public page, phone and desktop, both themes. Run `npm run build` first. |
 | `npm run check:content` | The content check: the schema, the public rules, and the private terms. Also a pre-commit hook. |
-| `npm run check:lockfile`, `npm run check:secrets` | The lockfile and token check (also a pre-commit hook), and the scan of tracked files or, with `--build`, of the build output. |
+| `npm run check:lockfile`, `npm run check:secrets -- --build` | The lockfile and token check, which also searches tracked files (a pre-commit hook too), and the scan of the build output. |
 | `npm run check:sky`, `npm run build:sky`, `npm run render:stills` | The sky's data and budgets, the star data build, and the still images. |
+| `npm run photos:needed` | Writes `docs/PHOTOS_NEEDED.md`: the pages, honors, and experience entries that have no picture yet. |
+| `npm run evidence:import -- <folder>` | Brings the released items of an evidence folder onto the site: it converts the files, removes their metadata, checks the words, writes `public/media/` and `content/`, and prints a report. It needs `CONTENT_BLOCKLIST`, for example in `.env.local`, or `--without-private-terms`. It can be run again at any time: `content/evidence-imports.json`, committed with the import, records what it brought in, so a later run leaves alone what was changed on the site since. |
 | `npm run screenshots` | Screenshots of every page at four widths in both themes. |
 | `scripts/subset-fonts.py` | Remakes the font subsets in `public/fonts/`, `app/fonts.css` and `lib/fontFiles.ts` from the full files in `app/fonts/`, with Python, fontTools and brotli (its header says how). |
 

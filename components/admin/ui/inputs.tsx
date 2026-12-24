@@ -336,15 +336,17 @@ export interface SelectProps<T extends string> extends InputBaseProps {
   options: readonly (T | ChoiceOption<T>)[];
   /** Shown first when the value is empty or not among the options. */
   placeholder?: string;
+  /** A browser-side problem with the value, shown under the field. */
+  issue?: string | null;
 }
 
 /** A native select. A value that is not among the options shows as the placeholder and is kept until changed. */
-export function Select<T extends string>({ path, label, hint, required, disabled, className, value, onChange, options, placeholder }: SelectProps<T>) {
+export function Select<T extends string>({ path, label, hint, required, disabled, className, value, onChange, options, placeholder, issue }: SelectProps<T>) {
   const edit = useEditOptions(path);
   const list = toOptions(options);
   const known = value !== undefined && list.some((o) => o.value === value);
   return (
-    <Field path={path} label={label} hint={hint} required={required} value={value} className={className}>
+    <Field path={path} label={label} hint={hint} required={required} value={value} issue={issue} className={className}>
       {(control) => (
         <select
           {...control}

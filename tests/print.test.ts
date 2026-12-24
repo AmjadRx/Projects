@@ -12,6 +12,7 @@ import path from 'node:path';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import CourseBlock from '../components/sheet/CourseBlock';
 import TitleBlock from '../components/sheet/TitleBlock';
 import { makeLinkResolver } from '../lib/links';
 import { UI } from '../lib/strings';
@@ -334,5 +335,17 @@ describe('the title block names each field', () => {
     expect(names).toContain('ar-tb__cell--status ar-tb__cell--wide');
     expect(names.some((n) => n.includes('--rev'))).toBe(false);
     expect(names.at(-1)).toBe('ar-tb__cell--links ar-tb__cell--wide');
+  });
+
+  it('fills the row of a course with its code and its term, three columns wide', () => {
+    const course = { code: 'ECEN 50L', title: 'A course', term: 'Fall 2024', tools: ['A tool'] };
+    const html = renderToStaticMarkup(h(CourseBlock, { course }));
+    expect(cells(html)).toEqual([
+      'ar-tb__cell--project ar-tb__cell--wide',
+      'ar-tb__cell--dates',
+      'ar-tb__cell--status ar-tb__cell--end',
+      'ar-tb__cell--role ar-tb__cell--wide',
+    ]);
+    expect(RULES.find((r) => r.selectors.includes('.pj-sheet .ar-tb__cell--status.ar-tb__cell--end'))?.body).toContain('grid-column: span 2;');
   });
 });

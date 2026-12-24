@@ -107,7 +107,7 @@ export function writeStatesContent(from: string, to: string, variant: StatesVari
       tool.callouts = NO_PHOTO_CALLOUTS;
     });
     editProject(to, 'moonlamp', (lamp) => {
-      lamp.blocks.push({ id: 'fx-empty-gallery', type: 'gallery', items: [] });
+      lamp.blocks = [...lamp.blocks.filter(({ type }: Json) => type !== 'gallery'), { id: 'fx-empty-gallery', type: 'gallery', items: [] }];
     });
     editProject(to, 'stm32-embedded-projects', (suite) => {
       suite.title = LONG_TITLE;

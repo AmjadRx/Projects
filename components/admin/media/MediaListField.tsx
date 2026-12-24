@@ -2,9 +2,10 @@
 
 /**
  * An ordered list of MediaRefs (a gallery's items, a log entry's photos): add many at once from
- * the library (Choose files) or by upload (Upload files, or files dropped on the list), reorder,
- * duplicate, and remove rows (ListEditor: buttons, the drag handle, and the arrow keys), and edit
- * each item's file, alt text or short description, and caption in its row (a MediaField).
+ * the library (Choose files, which also takes a YouTube or Vimeo link where the list does) or by
+ * upload (Upload files, or files dropped on the list), reorder, duplicate, and remove rows
+ * (ListEditor: buttons, the drag handle, and the arrow keys), and edit each item's file, alt text or
+ * short description, and caption in its row (a MediaField).
  *
  * Each upload that finishes adds its file at the end of the list as it is then, as one undo step,
  * so several files that finish together all land, and the list is found where it went if its
@@ -146,6 +147,7 @@ export function MediaListField({ path, label, value, onChange, folder, accept, h
         multiple
         title={`Choose files for ${label}`}
         onPick={choose}
+        onEmbed={accept.includes('embed') ? (url) => onChange([...latest.current.list, { kind: 'embed', src: url, alt: '' }]) : undefined}
       />
     </div>
   );

@@ -26,6 +26,10 @@ const read = (file: string) => JSON.parse(fs.readFileSync(path.join(ROOT, file),
 function fullSite() {
   const site = read(SITE_FILE);
   site.personal.focusLine ??= 'A focus line';
+  site.honors[0].evidence ??= [
+    { kind: 'image', src: '/media/site/a.webp', alt: 'A test certificate', caption: 'A test caption' },
+    { kind: 'embed', src: 'https://youtu.be/abcdefghijk' },
+  ];
   site.log = [...(site.log ?? []), { date: '2026-12', title: 'A test entry', md: 'Test words.', project: 'raven' }];
   return site;
 }

@@ -21,7 +21,8 @@
  * a finding or a warning scrolls to them. Must sit inside a FileScope, like every field.
  *
  * Downloads: the site offers no download link for 3D models (docs/V3_PLAN.md Q-24). The owner's
- * per-file opt-in has no schema field yet, so this field does not offer it.
+ * per-file opt-in is the download switch of an evidence item (components/admin/projects/
+ * EvidenceEditor.tsx); a MediaRef holds none, so this field does not offer it.
  */
 import { useRef, useState, type ReactNode } from 'react';
 import { Eraser, FileUp, FolderOpen, Trash2 } from 'lucide-react';
@@ -82,13 +83,18 @@ export interface MediaFieldProps {
   removable?: boolean;
   /** Offer the captions file (WebVTT) for a video. Default true; a muted cover clip can leave it out. */
   captionsFile?: boolean;
+  /** The item this file belongs to has a title that says what it is, so a model or a document needs no description of its own. */
+  named?: boolean;
   /** One sentence under the label. */
   hint?: ReactNode;
   required?: boolean;
 }
 
 /** The words of the alt input for each kind, and the warning when it is empty (state/warnings.ts says the same). */
-function altWords(kind: MediaKind): { label: string; hint: string; missing: string | null } {
+function altWords(kind: MediaKind, named: boolean): { label: string; hint: string; missing: string | null } {
+  if (named && (kind === 'model' || kind === 'document')) {
+    return { label: 'Short description', hint: 'Optional: the title already says what it is.', missing: null };
+  }
   switch (kind) {
     case 'image':
       return {
@@ -142,6 +148,7 @@ export function MediaField({
   clearable = false,
   removable = false,
   captionsFile = true,
+  named = false,
   hint,
   required = false,
 }: MediaFieldProps) {
@@ -178,7 +185,7 @@ export function MediaField({
   const src = value?.src ?? '';
   const hasFile = src.trim() !== '';
   const kind: MediaKind = value?.kind ?? accept[0] ?? 'image';
-  const alt = altWords(kind);
+  const alt = altWords(kind, named);
   const embed = value?.kind === 'embed' ? parseEmbed(src) : null;
 
   /** Changes some keys of the current MediaRef. */

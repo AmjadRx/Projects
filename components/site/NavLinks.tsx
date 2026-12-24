@@ -11,6 +11,14 @@ export interface NavItem {
   external?: boolean;
 }
 
+/**
+ * The path the nav marks for an address. A lab entry has the address of a project page but belongs
+ * under /labs; `labPaths` lists those entries.
+ */
+export function navPath(pathname: string, labPaths: readonly string[]): string {
+  return labPaths.includes(pathname) ? pathname.replace('/projects/', '/labs/') : pathname;
+}
+
 /** True when the current path is the item or lies under it ("/projects/raven" under "/projects"). */
 export function isCurrent(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -27,8 +35,8 @@ export function currentValue(pathname: string, href: string): 'page' | 'true' | 
  * The desktop nav's links (bundle Nav, bundle.css 8): ink-dim, ink on hover with the underline
  * drawn from the left; the current page keeps a 2 px underline and aria-current.
  */
-export default function NavLinks({ items }: { items: NavItem[] }) {
-  const pathname = usePathname() ?? '/';
+export default function NavLinks({ items, labPaths }: { items: NavItem[]; labPaths: readonly string[] }) {
+  const pathname = navPath(usePathname() ?? '/', labPaths);
   return (
     <ul className="ar-nav__links">
       {items.map((item) => (

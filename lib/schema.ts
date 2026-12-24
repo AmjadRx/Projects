@@ -1,6 +1,8 @@
 /**
- * Content schema version 3 (ARCHITECTURE.md section 4): one schema for the site, the admin,
- * the API, and the content check.
+ * Content schema version 3 (ARCHITECTURE.md section 4) with the additions of schema 3.1
+ * (ARCHITECTURE_R4.md section 3): one schema for the site, the admin, the API, and the content
+ * check. Every 3.1 field is optional and `schemaVersion` stays at 3, so older content validates
+ * unchanged.
  *
  * This file imports only `zod`, so the scripts in `scripts/` can load it directly with Node's
  * type stripping. Keep it that way: no relative imports, and no TypeScript-only runtime syntax
@@ -35,6 +37,13 @@ const mediaShape = {
 
 /** A reference to one media file. An empty `src` means "no file yet": render the placeholder. */
 export const MediaRefSchema = z.strictObject(mediaShape);
+
+/** A media reference that may only be of these kinds. */
+const mediaOfKind = <const Kinds extends readonly (typeof MEDIA_KINDS)[number][]>(kinds: Kinds) =>
+  z.strictObject({ ...mediaShape, kind: z.enum(kinds) });
+
+/** A string with at least one character that is not white space. */
+const words = (message: string) => z.string().regex(/\S/, message);
 
 /**
  * The hero model. The seed leaves it empty (`{ "src": "", "alt": "" }`) and without a `kind`;
@@ -246,36 +255,139 @@ export function isKnownBlock(block: Block): block is KnownBlock {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Coursework, labs, and evidence (schema 3.1)
+// ---------------------------------------------------------------------------------------------
+
+/** Which collection lists a page: /labs for `lab` and `coursework`, the projects index for the others. */
+export const PAGE_KINDS = ['project', 'lab', 'coursework', 'competition'] as const;
+export type PageKind = (typeof PAGE_KINDS)[number];
+
+/** A page's kind: a page that does not name one is a project. */
+export function pageKind(page: { kind?: PageKind }): PageKind {
+  return page.kind ?? 'project';
+}
+
+/** True for a lab or coursework page: it has a course, and /labs lists it. */
+export function isCoursePage(page: { kind?: PageKind }): boolean {
+  const kind = pageKind(page);
+  return kind === 'lab' || kind === 'coursework';
+}
+
+/** The groups of /labs, in its order. A lab or coursework page's `domain` names its group. */
+export const COURSE_DOMAINS = [
+  'Circuits and electronics',
+  'Embedded and digital systems',
+  'Controls and instrumentation',
+  'Mechanics, thermal, and fluids',
+  'Design and CAD',
+  'Programming and numerical methods',
+  'Physics and chemistry',
+  'Communication',
+] as const;
+
+export const CourseSchema = z.strictObject({
+  code: words('Give the course code, such as "ECEN 50L".'),
+  title: words('Give the course title.'),
+  term: words('Give the term, such as "Fall 2024".'),
+  tools: z.array(z.string()).optional(),
+});
+
+/** Who did the work an evidence item shows. The site prints each as a chip (UI.evidence.credits). */
+export const EVIDENCE_CREDITS = ['own', 'team', 'issued', 'coursework', 'team-coursework'] as const;
+export const EVIDENCE_KINDS = ['image', 'document', 'model', 'video', 'file', 'repo', 'link'] as const;
+
+const evidenceShape = {
+  /** The import manifest's id, kept so a later import updates the item in place. Used once on a page. */
+  id: z.string().min(1),
+  title: words('Give this evidence a title.'),
+  caption: z.string().optional(),
+  credit: z.enum(EVIDENCE_CREDITS, 'Choose who did the work.'),
+  date: z.string().optional(),
+  /** Offers the file as a download. Without it, visitors read the file in the viewer or open it. */
+  download: z.boolean().optional(),
+};
+
+/** One thing a visitor can open that backs a page up. The kind decides the viewer. */
+export const EvidenceItemSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ ...evidenceShape, kind: z.literal('image'), media: mediaOfKind(['image']) }),
+  z.strictObject({ ...evidenceShape, kind: z.literal('document'), media: mediaOfKind(['document']) }),
+  z.strictObject({ ...evidenceShape, kind: z.literal('model'), media: mediaOfKind(['model']) }),
+  z.strictObject({ ...evidenceShape, kind: z.literal('video'), media: mediaOfKind(['video', 'embed']) }),
+  z.strictObject({
+    ...evidenceShape,
+    kind: z.literal('file'),
+    /** A file row takes any file, and most types (a ZIP, a STEP file) have no media kind. */
+    media: z.strictObject({ ...mediaShape, kind: z.enum(MEDIA_KINDS).optional() }),
+  }),
+  z.strictObject({ ...evidenceShape, kind: z.literal('repo'), url: z.string() }),
+  z.strictObject({ ...evidenceShape, kind: z.literal('link'), url: z.string() }),
+]);
+
+/**
+ * True for a written document, also when a file row shows it. On a lab or coursework page that is a
+ * report. The admin asks it of items that are still being filled in, which may have no file yet.
+ */
+export function isWrittenDocument({ kind, media }: { kind: string; media?: { kind?: string; src?: string } }): boolean {
+  if (kind !== 'file') return kind === 'document';
+  return media?.kind === 'document' || /\.(?:pdf|docx?|odt|rtf)$/i.test((media?.src ?? '').trim().replace(/[?#].*$/, ''));
+}
+
+// ---------------------------------------------------------------------------------------------
 // Project
 // ---------------------------------------------------------------------------------------------
 
-export const ProjectSchema = z.strictObject({
-  slug: z.string().regex(/^[a-z0-9-]+$/, 'Use lowercase letters, digits, and hyphens.'),
-  visible: z.boolean(),
-  title: z.string().min(1),
-  subtitle: z.string(),
-  role: z.string(),
-  timeframe: z.string(),
-  status: z.enum(['in-progress', 'active', 'completed', 'shipped']),
-  statusLabel: z.string().optional(),
-  maturity: z.strictObject({ step: z.int().min(1).max(5), label: z.string().min(1) }).optional(),
-  featured: z.boolean(),
-  order: z.number(),
-  domain: z.string(),
-  tags: z.array(z.string()),
-  /** An image, a video, or a model; an empty `src` renders the placeholder. */
-  cover: MediaRefSchema,
-  links: z.array(LinkSchema),
-  callouts: z.array(CalloutSchema).max(3).optional(),
-  pitch: z.string(),
-  highlights: z.array(z.string()),
-  progress: z
-    .strictObject({
-      steps: z.array(z.strictObject({ label: z.string(), state: z.enum(['done', 'current', 'todo']) })),
-    })
-    .optional(),
-  blocks: z.array(BlockSchema),
-});
+/** A page in content/projects/: a project, a lab, coursework, or a competition. */
+export const ProjectSchema = z
+  .strictObject({
+    slug: z.string().regex(/^[a-z0-9-]+$/, 'Use lowercase letters, digits, and hyphens.'),
+    visible: z.boolean(),
+    /** Absent: a project. Read it with `pageKind`. */
+    kind: z.enum(PAGE_KINDS).optional(),
+    /** Required on a lab or coursework page, and on no other. */
+    course: CourseSchema.optional(),
+    title: z.string().min(1),
+    subtitle: z.string(),
+    role: z.string(),
+    timeframe: z.string(),
+    status: z.enum(['in-progress', 'active', 'completed', 'shipped']),
+    statusLabel: z.string().optional(),
+    maturity: z.strictObject({ step: z.int().min(1).max(5), label: z.string().min(1) }).optional(),
+    featured: z.boolean(),
+    order: z.number(),
+    domain: z.string(),
+    tags: z.array(z.string()),
+    /** An image, a video, or a model; an empty `src` renders the placeholder. */
+    cover: MediaRefSchema,
+    links: z.array(LinkSchema),
+    callouts: z.array(CalloutSchema).max(3).optional(),
+    pitch: z.string(),
+    highlights: z.array(z.string()),
+    progress: z
+      .strictObject({
+        steps: z.array(z.strictObject({ label: z.string(), state: z.enum(['done', 'current', 'todo']) })),
+      })
+      .optional(),
+    blocks: z.array(BlockSchema),
+    /** Shown after the blocks, as the page's Evidence section. */
+    evidence: z.array(EvidenceItemSchema).optional(),
+  })
+  .superRefine((page, ctx) => {
+    const refuse = (path: PropertyKey[], message: string) => ctx.addIssue({ code: 'custom', path, message });
+    const onLabs = isCoursePage(page);
+    if (onLabs && !page.course) refuse(['course'], 'A lab or coursework page needs its course: a code, a title, and a term.');
+    if (!onLabs && page.course) refuse(['course'], 'Only a lab or coursework page has a course.');
+    if (onLabs && !(COURSE_DOMAINS as readonly string[]).includes(page.domain)) {
+      refuse(['domain'], `This is the page's group on /labs. Use one of: ${COURSE_DOMAINS.join('; ')}.`);
+    }
+    const seen = new Set<string>();
+    (page.evidence ?? []).forEach((item, i) => {
+      if (seen.has(item.id)) refuse(['evidence', i, 'id'], 'Another evidence item on this page has this id.');
+      seen.add(item.id);
+      if (onLabs && isWrittenDocument(item) && (item.credit === 'own' || item.credit === 'team')) {
+        refuse(['evidence', i, 'credit'], 'A report on a lab or coursework page is credited as coursework or team coursework.');
+      }
+    });
+  });
 
 // ---------------------------------------------------------------------------------------------
 // Site
@@ -374,7 +486,15 @@ export const SiteSchema = z
         logo: MediaRefSchema.optional(),
       }),
     ),
-    honors: z.array(z.strictObject({ title: z.string(), year: z.string(), note: z.string() })),
+    honors: z.array(
+      z.strictObject({
+        title: z.string(),
+        year: z.string(),
+        note: z.string(),
+        /** The certificate or other proof. It opens in the lightbox, which shows only these kinds. */
+        evidence: z.array(mediaOfKind(['image', 'video', 'embed', 'model'])).optional(),
+      }),
+    ),
     education: z.array(
       z.strictObject({ school: z.string(), degree: z.string(), details: z.string(), dates: z.string() }),
     ),

@@ -1,0 +1,46 @@
+{
+  "slug": "lab-mech-142l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "MECH 142L",
+    "title": "Feedback Control Systems",
+    "term": "Spring 2026",
+    "tools": []
+  },
+  "title": "MECH 142L: Feedback Control Systems",
+  "subtitle": "Lab reports, Spring 2026",
+  "role": "Coursework",
+  "timeframe": "Spring 2026",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 106,
+  "domain": "Controls and instrumentation",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab reports from MECH 142L, Feedback Control Systems, at Santa Clara University, Spring 2026.",
+  "highlights": [
+    "Lab 1: SRV02 modeling",
+    "Lab 2: SRV02 position control, PV and PIV control of a rotary servo load shaft"
+  ],
+  "blocks": [],
+  "evidence": [
+    {
+      "id": "ev-0127",
+      "kind": "document",
+      "media": {
+        "kind": "document",
+        "src": "/media/lab-mech-142l/mech-142l-01-lab-1-srv02-modeling.pdf"
+      },
+      "title": "Lab 1: SRV02 modeling",
+      "credit": "team-coursework"
+    }
+  ]
+}

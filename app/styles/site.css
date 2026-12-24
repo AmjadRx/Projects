@@ -13,7 +13,7 @@
 
 .st-page { padding-top: var(--space-6); }
 @container frame (min-width: 1024px) { .st-page { padding-top: var(--space-7); } }
-.st-head { display: grid; gap: var(--space-3); max-width: 1040px; margin-bottom: var(--space-6); }
+.st-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: 1040px; margin-bottom: var(--space-6); }
 @container frame (min-width: 1024px) { .st-head { margin-bottom: var(--space-7); } }
 /* Titles wrap at spaces, balanced; a single word wider than the screen breaks as a last resort. */
 .st-title {

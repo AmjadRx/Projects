@@ -602,10 +602,14 @@ export function isResumeName(name: string): boolean {
 
 type Path = (string | number)[];
 
-/** A MediaRef in content: an object with a string `src` and a media kind (the seed's hero model has no kind). */
+/**
+ * A MediaRef in content: an object with a string `src` and a media kind. Two may have no kind: the
+ * seed's hero model, and a file in a page's evidence ("evidence[2].media").
+ */
 function isMediaRefNode(node: Record<string, unknown>, path: Path): boolean {
   if (typeof node.src !== 'string') return false;
-  return isMediaKind(node.kind) || (node.kind === undefined && path[path.length - 1] === 'heroModel');
+  if (node.kind !== undefined) return isMediaKind(node.kind);
+  return path[path.length - 1] === 'heroModel' || (path[0] === 'evidence' && path[2] === 'media');
 }
 
 /**

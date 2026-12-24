@@ -1,12 +1,14 @@
 'use client';
 
 /**
- * Field editors the project editor and the block bodies share: the maturity picker, the tags as
- * chips, a list of plain strings, a list of links (project links and link rows), and a media field
- * that keeps typing in its text boxes to one undo step.
+ * Field editors the project editor, the block bodies, and the evidence items share: the maturity
+ * picker, short words as chips (tags, a course's tools), a list of plain strings, a list of links
+ * (project links and link rows), and the media fields, which keep typing in their text boxes to one
+ * undo step.
  */
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
+import { parseEmbed } from '@/lib/media';
 import { detectIcon } from '@/lib/utils';
 import type { Link, MediaRef, Project } from '@/lib/types';
 import { MediaField, MediaListField } from '../media/index';
@@ -95,35 +97,44 @@ export function MaturityPicker({ value, onChange }: { value: Maturity | undefine
 }
 
 // ---------------------------------------------------------------------------------------------
-// Tags
+// Short words as chips
 // ---------------------------------------------------------------------------------------------
 
-function TagChip({ tag, index, onRemove }: { tag: string; index: number; onRemove: (index: number) => void }) {
-  const id = useFieldId(`tags[${index}]`);
+function Chip({ path, text, noun, onRemove }: { path: string; text: string; noun: string; onRemove: () => void }) {
+  const id = useFieldId(path);
   return (
     <li id={id} className={styles.chip}>
-      <span className={styles.chipText}>{tag}</span>
-      <IconButton size="sm" label={`Remove the tag ${tag}`} icon={<X size={14} />} onClick={() => onRemove(index)} />
+      <span className={styles.chipText}>{text}</span>
+      <IconButton size="sm" label={`Remove the ${noun} ${text}`} icon={<X size={14} />} onClick={onRemove} />
     </li>
   );
 }
 
-/** Tags as chips: Enter (or Add tag) adds one; each chip has its own remove button. Commas stay inside a tag. */
-export function TagsField({ tags, onChange }: { tags: readonly string[]; onChange: (tags: string[]) => void }) {
+export interface ChipsFieldProps {
+  path: string;
+  label: string;
+  /** What one chip is, in the buttons and messages: "tag", "tool". */
+  noun: string;
+  values: readonly string[];
+  onChange: (values: string[]) => void;
+}
+
+/** Tags or tools as chips: Enter (or Add) adds one; each chip has its own remove button. Commas stay inside a chip. */
+export function ChipsField({ path, label, noun, values, onChange }: ChipsFieldProps) {
   const [draft, setDraft] = useState('');
   const listRef = useRef<HTMLUListElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const value = draft.trim();
-  const duplicate = value !== '' && tags.includes(value);
+  const duplicate = value !== '' && values.includes(value);
 
   const add = () => {
     if (value === '' || duplicate) return;
-    onChange([...tags, value]);
+    onChange([...values, value]);
     setDraft('');
   };
 
   const remove = (index: number) => {
-    onChange(removeItem(tags, index));
+    onChange(removeItem(values, index));
     window.requestAnimationFrame(() => {
       const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('button');
       const next = buttons?.[Math.min(index, (buttons?.length ?? 1) - 1)];
@@ -139,17 +150,25 @@ export function TagsField({ tags, onChange }: { tags: readonly string[]; onChang
   };
 
   return (
-    <Field path="tags" label="Tags" hint="Type a tag and press Enter. Commas stay part of a tag." layout="group" value={tags} issue={duplicate ? 'This tag is already in the list.' : null} issueTone="warning">
+    <Field
+      path={path}
+      label={label}
+      hint={`Type a ${noun} and press Enter. Commas stay part of a ${noun}.`}
+      layout="group"
+      value={values}
+      issue={duplicate ? `This ${noun} is already in the list.` : null}
+      issueTone="warning"
+    >
       {(control) => (
         <>
-          {tags.length > 0 ? (
-            <ul ref={listRef} className={styles.chips} aria-label="Tags">
-              {tags.map((tag, i) => (
-                <TagChip key={`${i}:${tag}`} tag={tag} index={i} onRemove={remove} />
+          {values.length > 0 ? (
+            <ul ref={listRef} className={styles.chips} aria-label={label}>
+              {values.map((text, i) => (
+                <Chip key={`${i}:${text}`} path={childPath(path, i)} text={text} noun={noun} onRemove={() => remove(i)} />
               ))}
             </ul>
           ) : (
-            <p className="adm-muted">No tags yet.</p>
+            <p className="adm-muted">No {noun}s yet.</p>
           )}
           <div className={styles.chipAdd}>
             <input
@@ -157,13 +176,13 @@ export function TagsField({ tags, onChange }: { tags: readonly string[]; onChang
               ref={inputRef}
               className="adm-input"
               value={draft}
-              aria-label="New tag"
+              aria-label={`New ${noun}`}
               autoComplete="off"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKey}
             />
             <Button size="sm" onClick={add} disabled={value === '' || duplicate}>
-              Add tag
+              Add {noun}
             </Button>
           </div>
         </>
@@ -283,6 +302,8 @@ export interface MediaInputProps {
   onChange: (next: MediaRef, edit?: EditOptions) => void;
   caption?: boolean;
   focal?: boolean;
+  /** The title beside the field already names the file (MediaField `named`). */
+  named?: boolean;
   hint?: string;
 }
 
@@ -291,7 +312,7 @@ export interface MediaInputProps {
  * empty address (the placeholder renders), and typing alt text or a caption (or dragging the focal
  * point) is one undo step: the field's own edit options when it gives them, else ours.
  */
-export function MediaInput({ path, label, value, accept, folder, onChange, caption = false, focal = false, hint }: MediaInputProps) {
+export function MediaInput({ path, label, value, accept, folder, onChange, caption = false, focal = false, named = false, hint }: MediaInputProps) {
   const id = useFieldId(path);
   return (
     <MediaField
@@ -303,9 +324,29 @@ export function MediaInput({ path, label, value, accept, folder, onChange, capti
       accept={accept}
       caption={caption}
       focal={focal}
+      named={named}
       clearable
       onChange={(next, edit) => onChange(next ?? emptyMedia(value?.kind ?? accept[0] ?? 'image'), edit ?? mediaEdit(id, value, next))}
     />
+  );
+}
+
+/**
+ * A video file (with its captions and poster, which the media field handles) or a YouTube or Vimeo
+ * link: Choose opens the library, where a link can be pasted instead of a file.
+ */
+export function VideoInput(props: Omit<MediaInputProps, 'label' | 'accept' | 'hint'>) {
+  const { value } = props;
+  const broken = value?.kind === 'embed' && value.src.trim() !== '' && parseEmbed(value.src) === null;
+  return (
+    <>
+      <MediaInput {...props} label="Video" hint="A video file, or a YouTube or Vimeo link (Choose, then paste the link)." accept={['video', 'embed']} />
+      {broken ? (
+        <p className="adm-field__msg adm-field__msg--warning" role="status">
+          This link is not a YouTube or Vimeo video the site can play. Choose the video again with its watch address.
+        </p>
+      ) : null}
+    </>
   );
 }
 

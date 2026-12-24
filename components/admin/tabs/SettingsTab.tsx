@@ -4,15 +4,15 @@
  * Settings (ARCHITECTURE.md 7; docs/V3_PLAN.md 5.7: `seo`, `background`, and `heroModel` live
  * here): the default theme, the site-wide background, the hero mode with its model and media, the
  * availability badge, search and sharing, the site's media library with the folders of renamed
- * and deleted projects (ARCHITECTURE.md 13A, D-27), the warning list for every file, and the
- * connection status panel.
+ * and deleted projects (ARCHITECTURE.md 13A, D-27), the warning list for every file, the list of
+ * entries that need a photo (ARCHITECTURE_R4.md section 8), and the connection status panel.
  */
 import { useMemo, useState } from 'react';
 import { Images } from 'lucide-react';
 import { hasMedia } from '@/lib/media';
 import type { MediaRef, Site } from '@/lib/types';
 import { MediaField, MediaLibraryPanel, OtherMediaFolders } from '../media/index';
-import { formatRoute, StatusPanel, WarningsPanel } from '../shell';
+import { formatRoute, PhotosNeededPanel, StatusPanel, WarningsPanel } from '../shell';
 import { Button, Notice, Section, Select, TextArea, TextField, Toggle, useSiteBinding } from '../ui';
 import { SiteMediaField, TabFrame } from './common';
 import { heroModelValue, SITE_MEDIA_FOLDER } from './model';
@@ -40,7 +40,7 @@ export function SettingsTab() {
   return (
     <TabFrame
       tab="settings"
-      description="The default theme, the background, the hero, the availability badge, how the site appears in search results and link previews, and the site's media library. The warning list and the connection status are at the end."
+      description="The default theme, the background, the hero, the availability badge, how the site appears in search results and link previews, and the site's media library. The warning list, what still needs a photo, and the connection status are at the end."
     >
       <Appearance />
       <Hero />
@@ -48,6 +48,7 @@ export function SettingsTab() {
       <SearchAndSharing />
       <Media />
       <WarningsPanel />
+      <PhotosNeededPanel />
       <StatusPanel />
     </TabFrame>
   );

@@ -26,7 +26,8 @@
  * - Adding, removing, moving, and duplicating are one undo step each; `update` passes the input's
  *   edit options through, so typing in a row's field stays one step.
  * - `update` builds on the list as the store holds it now (the value at `path` in the FileScope's
- *   file), not on the list this render drew, so two updates before the next render both stay.
+ *   file), not on the list this render drew, so two updates before the next render both stay. So does
+ *   a removal, whose question may stand open while an upload lands in the list.
  */
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, ChevronUp, Copy, GripVertical, Plus, Trash2 } from 'lucide-react';
@@ -38,7 +39,7 @@ import { Button, IconButton } from './Button';
 import { useOptionalConfirm } from './Confirm';
 import { useFieldFindings } from './Field';
 import { childPath, getIn } from './paths';
-import { deepCopy, dropIndex, duplicateItem, insertItem, moveItem, rebaseItem, removeItem, replaceItem, rowIndexNow } from './list';
+import { carryKeys, deepCopy, dropIndex, duplicateItem, insertItem, moveItem, rebaseItem, removeItem, replaceItem, rowIndexNow } from './list';
 import { cx } from './cx';
 
 /** The working copy of a content file: the site, or the project saved to (or loaded from) `file`. */
@@ -76,7 +77,7 @@ export interface ListEditorProps<T> {
   label?: string;
   /** Add button words. Default "Add". */
   addLabel?: string;
-  /** A stable key for rows that have one (a block's id); otherwise rows are tracked by position. */
+  /** A stable key for rows that have one (a block's id); otherwise the rows themselves are followed. */
   itemKey?: (item: T, index: number) => string;
   /** How Duplicate copies a row (a block needs a new id). `false` hides Duplicate. Default: a deep copy. */
   duplicate?: ((item: T) => NoInfer<T>) | false;
@@ -136,15 +137,19 @@ export function ListEditor<T>({
     return Array.isArray(value) ? (value as T[]) : list;
   };
 
-  // Stable keys for rows without ids, so a row keeps its open state when it moves. Our own
-  // operations update the keys with the list; a change from outside (undo) that changes the
-  // length starts the keys over.
+  // Stable keys for rows without ids, so a row keeps its open state and the focus when it moves or
+  // the list changes around it. Our own operations give the keys with the list; a change made
+  // elsewhere (an upload, an undo) carries them over.
   const counter = useRef(0);
-  const keysRef = useRef<string[]>([]);
+  const keyed = useRef<{ rows: readonly T[]; keys: readonly string[] }>({ rows: [], keys: [] });
   const fresh = useRef(new Set<string>());
   const nextKey = () => `r${++counter.current}`;
-  if (!itemKey && keysRef.current.length !== list.length) keysRef.current = list.map(() => nextKey());
-  const keys = itemKey ? list.map(itemKey) : keysRef.current;
+  const keysOf = (rows: readonly T[]): readonly string[] => {
+    if (itemKey) return rows.map(itemKey);
+    if (rows !== keyed.current.rows) keyed.current = { rows, keys: carryKeys(keyed.current.rows, keyed.current.keys, rows, nextKey) };
+    return keyed.current.keys;
+  };
+  const keys = keysOf(list);
 
   const rowEls = useRef<(HTMLElement | null)[]>([]);
   const addButton = useRef<HTMLButtonElement | null>(null);
@@ -153,8 +158,8 @@ export function ListEditor<T>({
   const full = max !== undefined && list.length >= max;
   const copyRow = duplicate === false ? null : (duplicate ?? deepCopy);
 
-  const apply = (next: T[], nextKeys?: string[]) => {
-    if (!itemKey && nextKeys) keysRef.current = nextKeys;
+  const apply = (next: T[], nextKeys: readonly string[]) => {
+    keyed.current = { rows: next, keys: nextKeys };
     onChange(next);
   };
 
@@ -185,14 +190,19 @@ export function ListEditor<T>({
   };
 
   const remove = async (index: number) => {
+    const key = keys[index];
     if (confirmRemove && confirm) {
       const name = rowLabel(list[index], index);
       const message = typeof confirmRemove === 'function' ? confirmRemove(list[index], index) : `Remove "${name}"? Undo brings it back.`;
       const ok = await confirm({ title: 'Remove this row?', message, confirmLabel: 'Remove', tone: 'danger' });
       if (!ok) return;
     }
-    apply(removeItem(list, index), removeItem(keys, index));
-    focusRow(Math.min(index, list.length - 2), 'title');
+    // The row goes from the list as it is now, wherever it is there.
+    const now = currentList();
+    const at = keysOf(now).indexOf(key);
+    if (at === -1) return;
+    apply(removeItem(now, at), removeItem(keysOf(now), at));
+    focusRow(Math.min(at, now.length - 2), 'title');
   };
 
   const move = (from: number, to: number, tool?: RowTool) => {

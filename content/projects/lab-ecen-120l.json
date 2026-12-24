@@ -1,0 +1,35 @@
+{
+  "slug": "lab-ecen-120l",
+  "visible": true,
+  "kind": "lab",
+  "course": {
+    "code": "ECEN 120L",
+    "title": "Microprocessor System Design",
+    "term": "Fall 2024",
+    "tools": [
+      "Keil IDE"
+    ]
+  },
+  "title": "ECEN 120L: Microprocessor System Design",
+  "subtitle": "Lab work, Fall 2024",
+  "role": "Coursework",
+  "timeframe": "Fall 2024",
+  "status": "completed",
+  "statusLabel": "Completed",
+  "featured": false,
+  "order": 110,
+  "domain": "Embedded and digital systems",
+  "tags": [],
+  "cover": {
+    "kind": "image",
+    "src": "",
+    "alt": ""
+  },
+  "links": [],
+  "callouts": [],
+  "pitch": "Lab work from ECEN 120L, Microprocessor System Design, at Santa Clara University, Fall 2024.",
+  "highlights": [
+    "Lab 0: The Keil IDE"
+  ],
+  "blocks": []
+}

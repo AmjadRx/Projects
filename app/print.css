@@ -121,6 +121,7 @@
   .ar-foot__pause,
   .ar-foot__credits,
   .ar-filter,
+  .lb-find,
   .ar-btn,
   .ar-iconbtn,
   .ar-theme,
@@ -153,12 +154,16 @@
   .st-404__actions,
   .pj-back,
   .pj-pager,
+  .st-hon__view,
   .pj-index__head .pj-sub,
   .hm-head > .ar-link--standalone,
   .hm-about__text > .ar-link--standalone,
   .ar-readout__go,
   .hm-now__go,
   .hm-index__go,
+  .lb-tools .ar-filter__row,
+  .lb-row__go,
+  .lb-strip > .ar-link--standalone,
   .st-links__go,
   .ar-card__open,
   .ticker-item[aria-hidden='true'],
@@ -212,6 +217,11 @@
     font-size: 44px;
   }
 
+  /* The register keeps its count: a filtered one says how much of it is on the paper. */
+  .lb-tools > .ar-filter {
+    display: block !important;
+  }
+
   /* What reads as one piece stays on one page; a heading stays with what follows it. */
   .ar-card,
   .ar-well,
@@ -230,6 +240,7 @@
   .hm-pillar,
   .hm-now__list,
   .hm-index__list > li,
+  .lb-group__list > li,
   .ar-tl__item,
   .st-edu__item,
   .st-hon > li,
@@ -371,6 +382,7 @@
     margin: 0;
   }
   .pj-sheet .pj-progress,
+  .pj-sheet .ev,
   .pj-sheet .pj-blocks > :not([data-block='specTable']):not([data-block='log']) {
     display: none !important;
   }
@@ -862,6 +874,9 @@
     grid-column: 1 / span 2;
     border-top: 0;
   }
+  .pj-sheet .ar-tb__cell--project.ar-tb__cell--wide {
+    grid-column: 1 / -1;
+  }
   .pj-sheet .ar-tb__cell--sheet {
     grid-column: 3;
     border-top: 0;
@@ -872,7 +887,8 @@
   .pj-sheet .ar-tb__cell--links {
     grid-column: 1 / -1;
   }
-  .pj-sheet .ar-tb__cell--status.ar-tb__cell--wide {
+  .pj-sheet .ar-tb__cell--status.ar-tb__cell--wide,
+  .pj-sheet .ar-tb__cell--status.ar-tb__cell--end {
     grid-column: span 2;
   }
   .pj-sheet .ar-tb__cell--dates + .ar-tb__cell--status,

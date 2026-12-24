@@ -112,6 +112,7 @@ export const PAGE_NAMES: Readonly<Record<string, string>> = {
   '/about': 'About',
   '/experience': 'Experience',
   '/projects': 'Projects',
+  '/labs': 'Labs',
   '/log': 'Log',
   '/contact': 'Contact',
 };

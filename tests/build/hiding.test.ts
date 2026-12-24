@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { labPage } from '../fixtures/labs';
 import { loadValidContent } from '../../lib/content';
 
 const root = path.resolve(__dirname, '..', '..');
@@ -30,6 +31,13 @@ const HIDDEN_LOG_TITLE = 'Unseen log marker ocarina';
 const HIDDEN_SITE_LOG_TITLE = 'Unseen site log marker theremin';
 const SHOWN_SITE_LOG_TITLE = 'Fixture entry of no project';
 const HIDDEN_COVER = '/media/site/img-7657.jpeg';
+// A hidden lab entry, and a visible one whose evidence is partly nothing a visitor may see.
+const HIDDEN_LAB_SLUG = 'hidden-lab-zq7';
+const HIDDEN_LAB_TITLE = 'Unseen lab marker dulcimer';
+const SHOWN_LAB_SLUG = 'shown-lab-zq7';
+const SHOWN_LAB_TITLE = 'Shown lab marker lyre';
+const HIDDEN_EVIDENCE = ['Unseen evidence marker sackbut', 'Unseen evidence marker crumhorn'];
+const HIDDEN_MANIFEST_IDS = ['ev-90071', 'ev-90072'];
 const PHONE_DIGITS = '407-6321';
 const SITE = 'https://amjadrehawi.com';
 
@@ -140,6 +148,15 @@ function makeFixture(dir: string): void {
       { id: 'fx-log', type: 'log', entries: [{ date: '2099-01-01', title: HIDDEN_LOG_TITLE, md: 'Fixture entry.' }] },
     ],
   });
+
+  // Evidence that leads to the hidden project, and evidence whose file is not there yet.
+  const evidence = [
+    { kind: 'link', url: `/projects/${HIDDEN_SLUG}` },
+    { kind: 'document', media: { kind: 'document', src: '' } },
+  ].map((item, i) => ({ id: HIDDEN_MANIFEST_IDS[i], ...item, title: HIDDEN_EVIDENCE[i], credit: 'coursework' }));
+  const shown = labPage(SHOWN_LAB_SLUG, { course: { code: 'FIXTURE 1L', title: SHOWN_LAB_TITLE, term: 'Fall 2099' }, evidence });
+  const hidden = labPage(HIDDEN_LAB_SLUG, { visible: false, course: { code: 'FIXTURE 2L', title: HIDDEN_LAB_TITLE, term: 'Fall 2099' } });
+  for (const lab of [shown, hidden]) writeJson(path.join(dir, 'projects', `${lab.slug}.json`), lab);
 }
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -190,7 +207,7 @@ function outputOf(url: string): string {
   return path.join(appOut, `${pathname}.body`);
 }
 
-const VISIBLE_ROUTES = ['/', '/projects', '/about', '/experience', '/log', '/contact'];
+const VISIBLE_ROUTES = ['/', '/projects', '/labs', '/about', '/experience', '/log', '/contact'];
 
 /** Everything a visitor can receive, client chunks included (searched only for unique markers). */
 function outputFiles(): string[] {
@@ -233,7 +250,7 @@ describe('hiding rules on build output', () => {
   });
 
   it('builds the visible pages', () => {
-    for (const route of ['/', '/projects', '/about', '/experience', '/log', '/contact', '/projects/raven']) {
+    for (const route of [...VISIBLE_ROUTES, '/projects/raven', `/projects/${SHOWN_LAB_SLUG}`]) {
       expect(fs.existsSync(path.join(appOut, route === '/' ? 'index.html' : `${route.slice(1)}.html`)), route).toBe(true);
     }
   });
@@ -302,8 +319,18 @@ describe('hiding rules on build output', () => {
     }
   });
 
+  it('gives a hidden lab entry, and evidence a visitor cannot open, no trace in any output file', () => {
+    expect(html('/labs')).toContain(SHOWN_LAB_TITLE);
+    expect([...walk(appOut), ...walk(path.join(dist, 'static'))].filter((f) => f.includes(HIDDEN_LAB_SLUG))).toEqual([]);
+    const markers = [HIDDEN_LAB_SLUG, HIDDEN_LAB_TITLE, ...HIDDEN_EVIDENCE, ...HIDDEN_MANIFEST_IDS];
+    for (const file of outputFiles()) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(markers.filter((marker) => text.includes(marker)), path.relative(dist, file)).toEqual([]);
+    }
+  });
+
   it('leaves no description in the metadata when seo.description is empty', () => {
-    for (const route of ['/', '/projects', '/about', '/experience', '/log', '/contact']) {
+    for (const route of VISIBLE_ROUTES) {
       const page = html(route);
       expect(page, route).not.toMatch(/<meta name="description"/);
       expect(page, route).not.toMatch(/<meta property="og:description"/);

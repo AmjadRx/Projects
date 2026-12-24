@@ -1,33 +1,41 @@
 /**
  * What every public page needs, built on the server from content/: the site file, the visible
- * projects in order, and the link resolver. Client components receive small objects built from
+ * pages in order, and the link resolver. Client components receive small objects built from
  * these, never whole records (docs/V3_PLAN.md D-06).
  */
 import 'server-only';
 import { loadPublicProjects, loadSite } from './content';
 import { hasText } from './format';
+import { inRegisterOrder } from './labs';
 import { makeLinkResolver, type LinkResolver } from './links';
 import { DEFAULT_SITE_URL, pointsIntoRepository, siteHostsOf } from './lint';
+import { isCoursePage } from './schema';
 import type { Project, Site, SocialLink } from './types';
 
 export interface SiteData {
   site: Site;
-  /** Visible projects, ordered by `order`. Hidden projects never appear here. */
+  /** Every visible page of content/projects/, of any kind, ordered by `order`. Hidden ones never appear here. */
+  pages: Project[];
+  /** The pages the projects index lists (projects and competitions), in the same order. */
   projects: Project[];
+  /** The pages /labs lists (labs and coursework), in the register's order. */
+  labs: Project[];
   visibleSlugs: ReadonlySet<string>;
   resolveLink: LinkResolver;
 }
 
 export function siteData(): SiteData {
   const site = loadSite();
-  const projects = loadPublicProjects();
-  const visibleSlugs = new Set(projects.map((p) => p.slug));
+  const pages = loadPublicProjects();
+  const projects = pages.filter((page) => !isCoursePage(page));
+  const labs = inRegisterOrder(pages.filter(isCoursePage));
+  const visibleSlugs = new Set(pages.map((p) => p.slug));
   const resolveLink = makeLinkResolver(visibleSlugs, {
     siteHosts: siteHostsOf(siteUrl()),
     phoneShown: hasText(site.personal.phone),
     siteRepository: siteRepository(),
   });
-  return { site, projects, visibleSlugs, resolveLink };
+  return { site, pages, projects, labs, visibleSlugs, resolveLink };
 }
 
 /** The production address, for metadata, JSON-LD, and the sitemap. */

@@ -386,6 +386,22 @@ describe('replaceInDoc', () => {
     });
   });
 
+  it('replaces a file in the evidence of a page, its kind or none, and leaves the item around it alone', () => {
+    const before = doc();
+    const evidence = [
+      { id: 'ev-1', kind: 'document', media: { kind: 'document', src: '/media/test/a.pdf', poster: '/media/test/a-poster.webp', store: 'repo' }, title: 'A report', credit: 'own' },
+      { id: 'ev-2', kind: 'file', media: { src: '/media/test/a.zip', store: 'repo' }, title: 'An archive', credit: 'team' },
+    ];
+    const page = { ...before.projects[0], data: { ...before.projects[0].data, evidence } as unknown as Project };
+    const blob = 'https://abc.public.blob.vercel-storage.com/media/test';
+    const zip = replaceInDoc({ ...before, projects: [page] }, '/media/test/a.zip', { src: `${blob}/a-ffffffffffff.zip`, store: 'blob', poster: null });
+    expect(zip.projects[0].data.evidence).toEqual([evidence[0], { ...evidence[1], media: { src: `${blob}/a-ffffffffffff.zip`, store: 'blob' } }]);
+    const pdf = replaceInDoc({ ...before, projects: [page] }, '/media/test/a.pdf', { src: '/media/test/b.pdf', store: 'repo', poster: '/media/test/b-poster.webp' });
+    expect(pdf.projects[0].data.evidence?.[0]).toMatchObject({ kind: 'document', title: 'A report', media: { kind: 'document', src: '/media/test/b.pdf', poster: '/media/test/b-poster.webp' } });
+    expect(refExtrasIndex({ ...before, projects: [page] }).get('/media/test/a.pdf')).toEqual({ poster: '/media/test/a-poster.webp' });
+    expect(countLocalReferences({ ...before, projects: [page] }, ['/media/test/a.zip']).get('/media/test/a.zip')).toBe(1);
+  });
+
   it('replaces the waveform of an audio file', () => {
     const after = replaceInDoc(doc(), '/media/test/tone.mp3', { src: '/media/test/tone-2.m4a', store: 'repo', waveform: [0.9], poster: null });
     expect((after.projects[0].data.blocks[2] as { media: unknown }).media).toEqual({ kind: 'audio', src: '/media/test/tone-2.m4a', alt: '', waveform: [0.9] });

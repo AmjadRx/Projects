@@ -9,7 +9,6 @@
  * A block of a type the site does not know is shown read-only and saved unchanged.
  */
 import type { ReactNode } from 'react';
-import { parseEmbed } from '@/lib/media';
 import type { Block, KnownBlock } from '@/lib/schema';
 import { FilePickField } from '../media/index';
 import type { EditOptions } from '../state/store';
@@ -17,7 +16,7 @@ import { FieldGrid } from '../ui/bits';
 import { Field } from '../ui/Field';
 import { CheckboxGroup, NumberField, Select, TextArea, TextField, Toggle, UrlField } from '../ui/inputs';
 import { ListEditor } from '../ui/ListEditor';
-import { LinksList, MediaInput, MediaListInput, StringList } from './fields';
+import { LinksList, MediaInput, MediaListInput, StringList, VideoInput } from './fields';
 import { withFields } from './logic';
 import styles from './projects.module.css';
 
@@ -154,32 +153,11 @@ function GalleryBody({ block, path, folder, onChange }: BodyProps<Of<'gallery'>>
   );
 }
 
-/**
- * A video file (with its captions and poster, which the media field handles) or a YouTube or Vimeo
- * link: Choose opens the library, where a link can be pasted instead of a file.
- */
 function VideoBody({ block, path, folder, onChange }: BodyProps<Of<'video'>>) {
-  const media = block.media;
-  const embed = media.kind === 'embed';
-  const embedIssue = embed && media.src.trim() !== '' && parseEmbed(media.src) === null;
   return (
     <>
-      <MediaInput
-        path={`${path}.media`}
-        label="Video"
-        hint="A video file, or a YouTube or Vimeo link (Choose, then paste the link)."
-        accept={['video', 'embed']}
-        caption
-        folder={folder}
-        value={media}
-        onChange={(next, edit) => onChange(withFields(block, { media: next }), edit)}
-      />
-      {embedIssue ? (
-        <p className="adm-field__msg adm-field__msg--warning" role="status">
-          This link is not a YouTube or Vimeo video the site can play. Choose the video again with its watch address.
-        </p>
-      ) : null}
-      {embed ? null : (
+      <VideoInput path={`${path}.media`} caption folder={folder} value={block.media} onChange={(media, edit) => onChange(withFields(block, { media }), edit)} />
+      {block.media.kind === 'embed' ? null : (
         <Toggle
           path={`${path}.scrub`}
           label="Tie playback to scrolling"

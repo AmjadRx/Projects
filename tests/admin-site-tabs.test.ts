@@ -151,7 +151,7 @@ describe('proofs and page links', () => {
 
   it('list the site routes and visible projects only', () => {
     const choices = pageChoices(PROJECTS);
-    expect(choices.pages.map((c) => c.value)).toEqual(['/', '/about', '/experience', '/projects', '/log', '/contact']);
+    expect(choices.pages.map((c) => c.value)).toEqual(['/', '/about', '/experience', '/projects', '/labs', '/log', '/contact']);
     expect(choices.projects.map((c) => c.value)).toEqual(['/projects/raven', '/projects/palmsync']);
     expect(choices.projects[0].label).toBe('Raven (/projects/raven)');
     expect([...choices.visible]).toEqual(['raven', 'palmsync']);
@@ -411,7 +411,10 @@ const TAB_NO_OPS: Record<string, (run: NoOpRun) => void> = {
     siteOf(run.store).experience.forEach((_, i) => strings(run, `experience[${i}].bullets`));
   },
   honorsEdu(run) {
-    rows(run, 'honors', ['title', 'year', 'note']);
+    rows<Site['honors'][number]>(run, 'honors', ['title', 'year', 'note'], (honor, rowPath) => {
+      run.visited.add(`${rowPath}.evidence`);
+      return setIn(honor, ['evidence'], honor.evidence);
+    });
     rows(run, 'education', ['school', 'degree', 'details', 'dates']);
   },
   contact(run) {

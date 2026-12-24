@@ -13,7 +13,7 @@ import { page } from '@/lib/motion';
 import type { Theme } from '@/lib/theme';
 import { motionOk } from '@/lib/useMotionOk';
 import { drawOpen, rollUp, unroll, type MenuParts, type RollUp, type Unroll } from './menuMotion';
-import { currentValue, type NavItem } from './NavLinks';
+import { currentValue, navPath, type NavItem } from './NavLinks';
 import ThemeToggle, { type ThemeToggleLabels } from './ThemeToggle';
 
 export interface MenuSocial {
@@ -69,6 +69,7 @@ type Phase = 'closed' | 'open' | 'closing';
 export default function MobileMenu({
   name,
   items,
+  labPaths,
   socials,
   availability,
   labels,
@@ -76,6 +77,8 @@ export default function MobileMenu({
 }: {
   name: string;
   items: NavItem[];
+  /** The addresses of the lab entries, which the menu marks as Labs (NavLinks). */
+  labPaths: readonly string[];
   socials: MenuSocial[];
   /** The hiring line, only when the setting shows it. */
   availability?: string;
@@ -270,7 +273,7 @@ export default function MobileMenu({
                           ) : (
                             <Link
                               href={item.href}
-                              aria-current={currentValue(pathname, item.href)}
+                              aria-current={currentValue(navPath(pathname, labPaths), item.href)}
                               className="ar-mmenu__link"
                               onClick={() => closeFor(item.href, false)}
                             >

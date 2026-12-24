@@ -125,7 +125,7 @@ describe('the share fields of a page', () => {
     expect(meta).toEqual({
       title: 'About',
       description: 'About text',
-      alternates: { canonical: '/about' },
+      alternates: { canonical: '/about', types: { 'application/json': '/portfolio.json', 'text/markdown': '/portfolio.md' } },
       openGraph: { type: 'website', siteName: 'Ada Example', title: 'About · Ada Example', description: 'About text', url: '/about', images: [image] },
       twitter: { card: 'summary_large_image', title: 'About · Ada Example', description: 'About text', images: [{ url: image.url, alt: 'An alt.' }] },
     });

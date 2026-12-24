@@ -26,8 +26,9 @@
   ],
   "cover": {
     "kind": "image",
-    "src": "",
-    "alt": ""
+    "src": "/media/dbvf-senior-design/pegasus-cad-render.webp",
+    "alt": "CAD render of the SCU Pegasus hexacopter: six rotor arms around a central body, on landing skids",
+    "caption": "Team CAD render of the aircraft"
   },
   "links": [],
   "callouts": [],
@@ -100,6 +101,24 @@
       "id": "db-h",
       "type": "text",
       "md": "The aircraft is held to the competition's limits, among them a 25 lb maximum weight with payload, per the VFS RFP."
+    },
+    {
+      "id": "db-i",
+      "type": "gallery",
+      "items": [
+        {
+          "kind": "image",
+          "src": "/media/dbvf-senior-design/electrical-architecture-aircraft.webp",
+          "alt": "Block-level electrical schematic of the aircraft, with a high-voltage side for battery power, protection, and propulsion and a low-voltage side for avionics, payload, lights, and video",
+          "caption": "Electrical architecture of the aircraft"
+        },
+        {
+          "kind": "image",
+          "src": "/media/dbvf-senior-design/electrical-architecture-ground.webp",
+          "alt": "Block diagram of the ground side: pilot controls, the ground control station, the video station, and battery support",
+          "caption": "Ground side architecture"
+        }
+      ]
     }
   ],
   "progress": {

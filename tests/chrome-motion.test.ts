@@ -567,6 +567,7 @@ describe('the server render of the new leaves', () => {
       createElement(MobileMenu, {
         name: 'Name',
         items: [{ label: 'Projects', href: '/projects' }],
+        labPaths: [],
         socials: [],
         labels: {
           menu: 'Menu',

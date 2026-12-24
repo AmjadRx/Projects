@@ -9,6 +9,8 @@
  *   rename, and after its tab closed; a field removed meanwhile gets nothing;
  * - several uploads that finish in one repository request all land (a gallery, two blocks, a
  *   video and its captions);
+ * - an upload for an evidence item lands under the kind the item has by then, or waits on its row
+ *   when that kind does not take it, and an honors entry's evidence takes what the lightbox opens;
  * - a file named like a resume waits for the owner's answer before it is stored.
  */
 import { createElement as h, useEffect, type ReactNode } from 'react';
@@ -16,9 +18,11 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { ContentResponse, MediaItem, UploadResponse } from '../lib/admin/contract';
 import type { PreparedUpload } from '../lib/admin/convert/types';
+import { EvidenceItemSchema } from '../lib/schema';
+import type { EvidenceItem } from '../lib/types';
 import { MediaLibraryPanel } from '../components/admin/media';
 import { RESUME_QUESTION } from '../components/admin/media/logic';
-import { isUnplaced, type MediaApi, type MediaServices, type UploadManager } from '../components/admin/media/manager';
+import { isFinished, isUnplaced, type MediaApi, type MediaServices, type UploadManager } from '../components/admin/media/manager';
 import { MediaProvider, useMediaManager } from '../components/admin/media/services';
 import { PLACE_GONE } from '../components/admin/media/targets';
 import { BlockEditor } from '../components/admin/projects/BlockEditor';
@@ -26,6 +30,7 @@ import { ProjectsPanel } from '../components/admin/projects';
 import { AdminProvider, FileScope } from '../components/admin/state/hooks';
 import { createAdminStore, type AdminStore } from '../components/admin/state/store';
 import { ExperienceTab } from '../components/admin/tabs/ExperienceTab';
+import { HonorsEduTab } from '../components/admin/tabs/HonorsEduTab';
 import { ConfirmProvider } from '../components/admin/ui/Confirm';
 
 const RAVEN = 'content/projects/raven.json';
@@ -126,8 +131,11 @@ function prepared(file: File): PreparedUpload {
   return { kind: 'image', mediaKind: 'image', original, parts: [{ role: 'main', name: `${base}.webp`, blob, contentType: 'image/webp' }], meta: {}, warnings: [] };
 }
 
-/** Stand-in routes; the repository upload waits while `hold(callIndex)` is true, until the test opens its gate. */
-function services(options: { hold?: (call: number) => boolean; files?: Record<string, MediaItem[]> } = {}) {
+/**
+ * Stand-in routes; the repository upload waits while `hold(callIndex)` is true, until the test opens its
+ * gate, and the preparation of every file until `reading` opens.
+ */
+function services(options: { hold?: (call: number) => boolean; files?: Record<string, MediaItem[]>; reading?: Gate } = {}) {
   const calls: Call[] = [];
   const unused = async () => ({ ok: false as const, code: 'server' as const, error: 'Not used here.' });
   const api: MediaApi = {
@@ -162,7 +170,10 @@ function services(options: { hold?: (call: number) => boolean; files?: Record<st
   const media: MediaServices = {
     api,
     loadGroup: async () => async (files) => files.map((main) => ({ main, companions: [] })),
-    loadPrepare: async () => async (files) => ({ prepared: [prepared(files[0])], failed: [] }),
+    loadPrepare: async () => async (files) => {
+      await options.reading?.promise;
+      return { prepared: [prepared(files[0])], failed: [] };
+    },
     putBlob: async () => ({ url: 'https://example.invalid/unused' }),
   };
   return { media, calls };
@@ -461,6 +472,241 @@ describe('an upload lands in the field it was started from', () => {
     expect(experience[0].logo).toEqual({ kind: 'image', src: '/media/site/beta-new.webp', alt: '', store: 'repo' });
     expect(experience[1]).not.toHaveProperty('logo');
     expect(calls[0].folder).toBe('site');
+  });
+
+  it('and stays there when it landed behind the question about removing a role; the role asked about goes, its own new logo or not', async () => {
+    const roles = ['Acme', 'Beta', 'Gamma'].map((company) => ({ company, role: '', location: '', dates: '', bullets: [] }));
+    const store = loaded([], { schemaVersion: 3, experience: roles });
+    const { media, calls } = services({ hold: () => true });
+    const page = mount(store, media, h(ExperienceTab));
+    await tick(50);
+    const experience = () => store.getState().doc!.site.experience.map((role) => [role.company, role.logo?.src]);
+
+    choose(input(rowOf(page.container, 'Move Gamma up'), 'Upload a file for Logo'), [photo('gamma.png', 'image/png')]);
+    await until(() => calls.length === 1, 'the first upload request');
+    button(page.container, 'Remove Acme').click();
+    await tick(50);
+    calls[0].gate.open();
+    await until(() => allDone(page.manager()), 'the first upload to finish');
+    button(page.container, 'Remove').click();
+    await tick(50);
+    expect(experience()).toEqual([['Beta', undefined], ['Gamma', '/media/site/gamma.webp']]);
+
+    choose(input(rowOf(page.container, 'Move Beta down'), 'Upload a file for Logo'), [photo('beta.png', 'image/png')]);
+    await until(() => calls.length === 2, 'the second upload request');
+    button(page.container, 'Remove Beta').click();
+    await tick(50);
+    calls[1].gate.open();
+    await until(() => allDone(page.manager()), 'the second upload to finish');
+    button(page.container, 'Remove').click();
+    await tick(50);
+    expect(experience()).toEqual([['Gamma', '/media/site/gamma.webp']]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Evidence: the place follows the item, and belongs to the kind the file was uploaded for
+// ---------------------------------------------------------------------------------------------
+
+const PICTURE: EvidenceItem = { id: 'ev-1', kind: 'image', media: { kind: 'image', src: '', alt: '' }, title: 'A picture', credit: 'own' };
+const ARCHIVE: EvidenceItem = { id: 'ev-2', kind: 'file', media: { kind: 'image', src: '/media/raven/old.webp', alt: 'Old words', store: 'repo' }, title: 'An archive', credit: 'team' };
+
+/** The page editor over raven with this evidence, every item open. */
+async function evidenceEditor(evidence: EvidenceItem[], media: MediaServices) {
+  const store = loaded([]);
+  store.editProject(RAVEN, (p) => ({ ...p, evidence }));
+  window.location.hash = '#tab=projects&project=raven';
+  const page = mount(store, media, h(ProjectsPanel));
+  await tick(50);
+  for (const title of page.container.querySelectorAll<HTMLButtonElement>('ol [data-tool="title"][aria-expanded="false"]')) title.click();
+  await tick(50);
+  return { store, page, items: () => store.getState().doc!.projects[0].data.evidence ?? [] };
+}
+
+/** The row of an evidence item, whatever its kind. */
+function itemRow(container: ParentNode, index: number): HTMLElement {
+  return textBox(container, `li[id$="evidence_5b${index}_5d"]`);
+}
+
+async function pickKind(container: ParentNode, index: number, kind: string): Promise<void> {
+  const select = container.querySelector<HTMLSelectElement>(`select[id$="evidence_5b${index}_5d_2ekind"]`)!;
+  select.value = kind;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick(50);
+}
+
+describe('an upload for an evidence item', () => {
+  it('lands in its item after the item moved, and in a file row takes the place of all the old file said', async () => {
+    const { media, calls } = services({ hold: () => true });
+    const { page, items } = await evidenceEditor([PICTURE, ARCHIVE], media);
+    choose(input(page.container, 'Upload a file for Image'), [photo('new.jpg')]);
+    choose(input(page.container, 'Upload a file for File'), [photo('notes.pdf', 'application/pdf')]);
+    await until(() => calls.length === 1, 'the first request');
+    button(page.container, 'Move A picture (Image) down').click();
+    await tick(50);
+
+    calls[0].gate.open();
+    await until(() => calls.length === 2, 'the second request');
+    calls[1].gate.open();
+    await until(() => allDone(page.manager()), 'both uploads');
+    expect(items().map((item) => item.id)).toEqual(['ev-2', 'ev-1']);
+    expect(items()[1]).toMatchObject({ media: { kind: 'image', src: '/media/raven/new.webp', alt: '', store: 'repo' }, title: 'A picture', credit: 'own' });
+    expect(items()[0]).toEqual({ ...ARCHIVE, media: { src: '/media/raven/notes.pdf' } });
+  });
+
+  const PDF = () => photo('notes.pdf', 'application/pdf');
+  const DOCUMENT = { kind: 'document', src: '/media/raven/notes.pdf', alt: '', store: 'repo' };
+
+  it.each([
+    ['image', 'file', 'Image', () => photo('new.jpg'), { src: '/media/raven/new.webp' }],
+    ['file', 'document', 'File', PDF, DOCUMENT],
+  ] as const)('lands in an item that went from %s to %s while the file was stored, as in a field of its new kind', async (from, to, label, file, reference) => {
+    const { media, calls } = services({ hold: () => true });
+    const { page, items } = await evidenceEditor([{ ...PICTURE, kind: from } as EvidenceItem], media);
+    choose(input(page.container, `Upload a file for ${label}`), [file()]);
+    await until(() => calls.length === 1, 'the upload request');
+    await pickKind(page.container, 0, to);
+    // The row the file is for goes on showing it.
+    expect(itemRow(page.container, 0).textContent).toContain(file().name);
+    calls[0].gate.open();
+    await until(() => allDone(page.manager()), 'the upload to finish');
+    expect(items()[0]).toMatchObject({ kind: to });
+    expect(items()[0]).toHaveProperty('media', reference);
+  });
+
+  it('is taken or refused by the kind the item has once the file is read, not by the one it had when the file was given', async () => {
+    const reading = gate();
+    const { media } = services({ reading });
+    const { page, items } = await evidenceEditor([PICTURE, { ...PICTURE, id: 'ev-3' }], media);
+    const [first, second] = page.container.querySelectorAll<HTMLInputElement>('input[type="file"][aria-label="Upload a file for Image"]');
+    choose(first, [PDF()]);
+    choose(second, [PDF()]);
+    await pickKind(page.container, 0, 'document');
+    await pickKind(page.container, 1, 'model');
+    reading.open();
+    await until(() => page.manager().getSnapshot().length === 2 && page.manager().getSnapshot().every((item) => isFinished(item.stage)), 'both files');
+    expect(items()[0]).toHaveProperty('media', DOCUMENT);
+    expect(items()[1]).toHaveProperty('media.src', '');
+    expect(page.manager().getSnapshot()[1]).toMatchObject({ stage: 'refused', message: expect.stringMatching(/^This field takes 3D models, and this file is a document/) });
+  });
+
+  it.each([
+    ['document', "the item's kind is now Document, which takes documents"],
+    ['repo', "the item's kind is now Repository, which takes no file"],
+  ])('waits on the row of an item that became a %s, says why, and goes in once the item takes it', async (kind, why) => {
+    const { media, calls } = services({ hold: () => true });
+    const { page, items } = await evidenceEditor([PICTURE], media);
+    choose(input(page.container, 'Upload a file for Image'), [photo('new.jpg')]);
+    await until(() => calls.length === 1, 'the upload request');
+    await pickKind(page.container, 0, kind);
+    expect(itemRow(page.container, 0).textContent).toContain('new.jpg');
+    const changed = items()[0];
+
+    calls[0].gate.open();
+    await until(() => allDone(page.manager()), 'the upload to finish');
+    await tick(50);
+    expect(items()[0]).toBe(changed);
+    expect(EvidenceItemSchema.safeParse(changed).success).toBe(true);
+    expect(itemRow(page.container, 0).textContent).toContain(why);
+
+    await pickKind(page.container, 0, 'file');
+    button(itemRow(page.container, 0), 'Use this file').click();
+    await tick(50);
+    expect(items()[0]).toMatchObject({ kind: 'file', media: { src: '/media/raven/new.webp' } });
+  });
+
+  it('stays in sight on its row when it is the captions of an item that is no video any more', async () => {
+    const clip: EvidenceItem = { id: 'ev-1', kind: 'video', media: { kind: 'video', src: '/media/raven/a.mp4' }, title: 'A clip', credit: 'own' };
+    const { media, calls } = services({ hold: () => true });
+    const { page, items } = await evidenceEditor([clip], media);
+    choose(input(page.container, 'Upload captions for Video'), [new File(['WEBVTT'], 'clip.vtt', { type: 'text/vtt' })]);
+    await until(() => calls.length === 1, 'the upload request');
+    await pickKind(page.container, 0, 'link');
+    calls[0].gate.open();
+    await until(() => allDone(page.manager()), 'the upload to finish');
+    await tick(50);
+    expect(items()[0]).toEqual({ id: 'ev-1', kind: 'link', url: '', title: 'A clip', credit: 'own' });
+    expect(itemRow(page.container, 0).textContent).toContain("not set as this video's captions");
+  });
+
+  it('lands all the same when the item had its kind back before the file was stored', async () => {
+    const { media, calls } = services({ hold: () => true });
+    const { page, items } = await evidenceEditor([PICTURE], media);
+    choose(input(page.container, 'Upload a file for Image'), [photo('new.jpg')]);
+    await until(() => calls.length === 1, 'the upload request');
+    await pickKind(page.container, 0, 'repo');
+    await pickKind(page.container, 0, 'image');
+    calls[0].gate.open();
+    await until(() => allDone(page.manager()), 'the upload to finish');
+    expect(items()[0]).toMatchObject({ kind: 'image', media: { src: '/media/raven/new.webp' } });
+  });
+});
+
+describe('the evidence of an honors entry', () => {
+  it('takes uploads as a list, in the entry they were dropped on, and refuses a document, which the lightbox cannot open', async () => {
+    const honors = [
+      { title: 'First', year: '2024', note: '' },
+      { title: 'Second', year: '2025', note: '' },
+    ];
+    const store = loaded([], { schemaVersion: 3, honors, education: [] });
+    const { media, calls } = services({ hold: (call) => call === 0 });
+    const page = mount(store, media, h(HonorsEduTab));
+    await tick(50);
+    const entry = rowOf(page.container, 'Move Second up');
+    choose(input(entry, 'Upload files for Evidence (optional)'), [photo('certificate.jpg'), photo('certificate.pdf', 'application/pdf')]);
+    await until(() => calls.length === 1, 'the upload request');
+    button(page.container, 'Move Second up').click();
+    await tick(50);
+    calls[0].gate.open();
+    await until(() => page.manager().getSnapshot().every((item) => item.stage === 'done' || item.stage === 'refused'), 'both files');
+
+    const now = store.getState().doc!.site.honors;
+    expect(now.map((honor) => honor.title)).toEqual(['Second', 'First']);
+    expect(now[0].evidence).toEqual([{ kind: 'image', src: '/media/site/certificate.webp', alt: '', store: 'repo' }]);
+    expect(now[1]).toBe(honors[0]);
+    expect(calls.map((call) => [call.folder, ...call.names])).toEqual([['site', 'certificate.webp']]);
+    expect(page.manager().getSnapshot().find((item) => item.stage === 'refused')?.message).toContain('this file is a document');
+
+    // Alt text and caption belong to each picture, and taking the last one away leaves no empty list behind.
+    const row = page.container.querySelector<HTMLElement>('input[id$="honors_5b0_5d_2eevidence_5b0_5d_2ealt"]');
+    expect(row).not.toBeNull();
+    expect(page.container.querySelector('input[id$="honors_5b0_5d_2eevidence_5b0_5d_2ecaption"]')).not.toBeNull();
+    button(page.container, 'Remove certificate.webp').click();
+    await tick(50);
+    expect(JSON.parse(JSON.stringify(store.getState().doc!.site.honors[0]))).toEqual(honors[1]);
+  });
+
+  it('takes a YouTube or Vimeo link in the dialog that chooses its files, as the list says it does', async () => {
+    const store = loaded([], { schemaVersion: 3, honors: [{ title: 'First', year: '2024', note: '' }], education: [] });
+    const { media } = services();
+    const page = mount(store, media, h(HonorsEduTab));
+    await tick(50);
+    expect(page.container.textContent).toContain('YouTube or Vimeo links');
+    button(page.container, 'Choose files').click();
+    await tick(50);
+    change(textBox(page.container, 'dialog input[inputmode="url"]'), ' https://youtu.be/abcdefghijk ');
+    await tick(50);
+    button(page.container, 'Use this link').click();
+    await tick(50);
+    expect(store.getState().doc!.site.honors[0].evidence).toEqual([{ kind: 'embed', src: 'https://youtu.be/abcdefghijk', alt: '' }]);
+    expect(page.container.querySelector('dialog')).toBeNull();
+  });
+
+  it('leaves the focus on the picture being described while another upload lands beside it', async () => {
+    const honors = [{ title: 'First', year: '2024', note: '', evidence: [{ kind: 'image', src: '/media/site/a.webp', alt: '' }] }];
+    const store = loaded([], { schemaVersion: 3, honors, education: [] });
+    const { media, calls } = services({ hold: () => true });
+    const page = mount(store, media, h(HonorsEduTab));
+    await tick(50);
+    choose(input(page.container, 'Upload files for Evidence (optional)'), [photo('b.jpg')]);
+    await until(() => calls.length === 1, 'the upload request');
+    const alt = textBox<HTMLInputElement>(page.container, 'input[id$="honors_5b0_5d_2eevidence_5b0_5d_2ealt"]');
+    alt.focus();
+    calls[0].gate.open();
+    await until(() => allDone(page.manager()), 'the upload to finish');
+    await tick(50);
+    expect(store.getState().doc!.site.honors[0].evidence?.map((ref) => ref.src)).toEqual(['/media/site/a.webp', '/media/site/b.webp']);
+    expect(document.activeElement).toBe(alt);
   });
 });
 
