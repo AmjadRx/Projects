@@ -64,14 +64,15 @@ Phase 0 of the v3 build (`ARCHITECTURE.md` section 14). Written on 2026-11-16 on
 | `updates/2026-12-22/sierrathon-electronic-dice.json` | `bbce19aa22e7` |
 | `updates/2026-12-23-labs/UPDATE_LABS.md` | `1ac21f7aa502` |
 | `updates/2026-12-23-labs/UPDATE_LABS_ADDENDUM_2026-12-23.md` (wins over `UPDATE_LABS.md`) | `e637b76e122d` |
+| `updates/2026-12-23-labs/UPDATE_LABS_ADDENDUM_2_2026-12-23.md` (wins over both) | `dfe5c526013f` |
 | `updates/2026-12-23-labs/pages/lab-ceng-43l.json` | `968f35c28381` |
 | `updates/2026-12-23-labs/pages/lab-chem-11l.json` | `f29e8b09d461` |
-| `updates/2026-12-23-labs/pages/lab-ecen-104l.json` | `d6d74e4dcd9e` |
+| `updates/2026-12-23-labs/pages/lab-ecen-104l.json` | `a846e198c79a` |
 | `updates/2026-12-23-labs/pages/lab-ecen-120l.json` | `d08356126f7f` |
 | `updates/2026-12-23-labs/pages/lab-ecen-21l.json` | `9ccdf126926b` |
 | `updates/2026-12-23-labs/pages/lab-ecen-50l.json` | `89ed029d7cbb` |
 | `updates/2026-12-23-labs/pages/lab-mech-123l.json` | `49d2143ad9bf` |
-| `updates/2026-12-23-labs/pages/lab-mech-142l.json` | `84f2714acac8` |
+| `updates/2026-12-23-labs/pages/lab-mech-142l.json` | `2b2c9032cd0a` |
 | `updates/2026-12-23-labs/pages/lab-mech-160l.json` | `e66f7e84a04f` |
 | `updates/2026-12-23-labs/pages/lab-mech-45l.json` | `5fdda2100cff` |
 
